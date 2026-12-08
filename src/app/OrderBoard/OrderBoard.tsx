@@ -124,20 +124,32 @@ const STATUS_COLORS: Record<OrderStatus, 'blue' | 'orange' | 'green'> = {
 const COLUMNS: OrderStatus[] = ['IN_QUEUE', 'IN_PROGRESS', 'FULFILLED'];
 const MAX_ORDERS = 50;
 
-// Site A = hnkwm, Site B = mnlq9, Site C = 49dgc
-const SITE_PATTERNS: Record<SiteKey, string[]> = {
-  ALL: [],
-  A:   ['hnkwm', 'site-a', 'siteA', 'asite', 'A'],
-  B:   ['mnlq9', 'site-b', 'siteB', 'bsite', 'B'],
-  C:   ['49dgc', 'site-c', 'siteC', 'csite', 'C'],
-};
+// サイト判定用の識別子はクラスタドメイン (Cluster Settings / clusters.env 由来) から決める。
+// "apps.ocp.rs8bq.sandbox417.opentlc.com" → "rs8bq"
+const shortId = (domain?: string): string =>
+  (domain ?? '').replace(/^apps\.(ocp\.)?/, '').split('.')[0];
 
-const SITE_OPTIONS: { key: SiteKey; label: string }[] = [
-  { key: 'ALL', label: 'All Sites' },
-  { key: 'A',   label: 'Site A (hnkwm)' },
-  { key: 'B',   label: 'Site B (mnlq9)' },
-  { key: 'C',   label: 'Site C (49dgc)' },
-];
+type SiteDomains = { 'a-cluster'?: string; 'b-cluster'?: string; 'c-cluster'?: string };
+
+function sitePatterns(site: SiteKey, d: SiteDomains): string[] {
+  const id = (k: keyof SiteDomains) => shortId(d[k]);
+  switch (site) {
+    case 'A': return [id('a-cluster'), 'site-a', 'siteA', 'asite', 'A'].filter(Boolean);
+    case 'B': return [id('b-cluster'), 'site-b', 'siteB', 'bsite', 'B'].filter(Boolean);
+    case 'C': return [id('c-cluster'), 'site-c', 'siteC', 'csite', 'C'].filter(Boolean);
+    default:  return [];
+  }
+}
+
+function siteOptions(d: SiteDomains): { key: SiteKey; label: string }[] {
+  const lbl = (name: string, k: keyof SiteDomains) => (shortId(d[k]) ? `${name} (${shortId(d[k])})` : name);
+  return [
+    { key: 'ALL', label: 'All Sites' },
+    { key: 'A',   label: lbl('Site A', 'a-cluster') },
+    { key: 'B',   label: lbl('Site B', 'b-cluster') },
+    { key: 'C',   label: lbl('Site C', 'c-cluster') },
+  ];
+}
 
 
 function elapsedLabel(isoStr: string): string {
@@ -148,9 +160,9 @@ function elapsedLabel(isoStr: string): string {
   return `${Math.floor(diffMin / 60)}h ago`;
 }
 
-function matchesSite(order: LiveOrder, site: SiteKey): boolean {
+function matchesSite(order: LiveOrder, site: SiteKey, domains: SiteDomains): boolean {
   if (site === 'ALL') return true;
-  const patterns = SITE_PATTERNS[site];
+  const patterns = sitePatterns(site, domains);
   const siteField = order.site ?? '';
   const madeByField = order.madeBy ?? '';
   return patterns.some(p =>
@@ -295,7 +307,9 @@ export class OrderBoard extends React.Component<{}, State> {
       );
     }
 
-    const filteredOrders = orders.filter(o => matchesSite(o, selectedSite));
+    const domains: SiteDomains = this.context?.settings?.clusterDomains ?? {};
+    const SITE_OPTIONS = siteOptions(domains);
+    const filteredOrders = orders.filter(o => matchesSite(o, selectedSite, domains));
 
     return (
       <React.Fragment>

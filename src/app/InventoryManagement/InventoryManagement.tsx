@@ -122,6 +122,46 @@ export class InventoryManagement extends React.Component<{}, State> {
       });
   }
 
+  // 変更のあった (数量が入力され現在庫と異なる) 品目だけをまとめて更新する
+  changedItems(): { item: string; quantity: number }[] {
+    const { levels, pendingQuantity } = this.state;
+    return levels
+      .map((l) => ({ item: l.item, raw: pendingQuantity[l.item] ?? '', current: l.inStockQuantity }))
+      .filter((x) => x.raw !== '' && parseInt(x.raw, 10) !== x.current)
+      .map((x) => ({ item: x.item, quantity: parseInt(x.raw, 10) }));
+  }
+
+  restockAll() {
+    const changes = this.changedItems();
+    if (changes.some((c) => c.quantity < 0 || Number.isNaN(c.quantity))) {
+      this.setState({ notice: { variant: 'danger', message: '数量には0以上の整数を入力してください' } });
+      return;
+    }
+    this.setState({ busyItem: '*', notice: null });
+    Promise.all(
+      changes.map((c) =>
+        client
+          .mutate({ mutation: RESTOCK_ITEM, variables: { item: c.item, quantity: c.quantity } })
+          .then((res) => ({ item: c.item, ok: !!res?.data?.restockInventoryItem?.success }))
+          .catch(() => ({ item: c.item, ok: false }))
+      )
+    ).then((results) => {
+      const failed = results.filter((r) => !r.ok).map((r) => r.item);
+      this.setState((prev) => {
+        const pendingQuantity = { ...prev.pendingQuantity };
+        results.filter((r) => r.ok).forEach((r) => delete pendingQuantity[r.item]);
+        return {
+          busyItem: null,
+          pendingQuantity,
+          notice: failed.length
+            ? { variant: 'danger', message: `${results.length - failed.length} 件更新 / 失敗: ${failed.join(', ')}` }
+            : { variant: 'success', message: `${results.length} 件の在庫をまとめて更新しました` },
+        };
+      });
+      this.loadData();
+    });
+  }
+
   render() {
     const { levels, loading, error, pendingQuantity, busyItem, notice } = this.state;
 
@@ -151,6 +191,23 @@ export class InventoryManagement extends React.Component<{}, State> {
           ) : (
             <Card>
               <CardBody>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '12px' }}>
+                  <Button
+                    variant="primary"
+                    isDisabled={busyItem !== null || this.changedItems().length === 0}
+                    isLoading={busyItem === '*'}
+                    onClick={() => this.restockAll()}
+                  >
+                    Update {this.changedItems().length > 0 ? `${this.changedItems().length} changed item(s)` : 'changes'}
+                  </Button>
+                  <Button
+                    variant="link"
+                    isDisabled={busyItem !== null || Object.keys(pendingQuantity).length === 0}
+                    onClick={() => this.setState({ pendingQuantity: {} })}
+                  >
+                    Clear
+                  </Button>
+                </div>
                 <Table aria-label="Inventory levels" variant="compact">
                   <Thead>
                     <Tr>
@@ -158,7 +215,7 @@ export class InventoryManagement extends React.Component<{}, State> {
                       <Th>In Stock</Th>
                       <Th>Status</Th>
                       <Th>New Quantity</Th>
-                      <Th>Actions</Th>
+                      <Th>Out of Stock</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -189,15 +246,6 @@ export class InventoryManagement extends React.Component<{}, State> {
                             />
                           </Td>
                           <Td dataLabel="Actions">
-                            <Button
-                              variant="primary"
-                              isDisabled={busy || pending === ''}
-                              isLoading={busy}
-                              onClick={() => this.restock(level.item, parseInt(pending, 10))}
-                              style={{ marginRight: '8px' }}
-                            >
-                              Update
-                            </Button>
                             <Switch
                               id={`out-of-stock-switch-${level.item}`}
                               label="In Stock"

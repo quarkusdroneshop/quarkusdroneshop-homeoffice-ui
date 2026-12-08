@@ -11,6 +11,7 @@ import {
   ChartLegend
 } from '@patternfly/react-charts';
 
+import { chartColors } from './chartTheme';
 import { gql } from '@apollo/client';
 import client from 'src/apolloclient';
 
@@ -87,11 +88,13 @@ export class ItemSalesChart extends React.Component<Record<string, never>, ItemS
               legendData={data.map((i) => ({ name: i.item }))}
               legendOrientation="vertical"
               legendPosition="right"
-              legendComponent={<ChartLegend style={{ labels: { fontSize: 12 } }} />}
+              legendComponent={<ChartLegend style={{ labels: { fontSize: 12, fill: '#e0e0e0' } }} />}
               padding={{ top: 20, bottom: 20, left: 20, right: 150 }}
               subTitle="Last 7 Days"
               title={totalSales}
-              themeColor={ChartThemeColor.multiOrdered}
+              colorScale={chartColors}
+              innerRadius={72}
+              style={{ data: { stroke: '#212427', strokeWidth: 3 } }}
               width={400}
             />
           </div>

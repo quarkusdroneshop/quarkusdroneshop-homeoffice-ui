@@ -12,11 +12,13 @@ import {
   ChartAxis, 
   ChartStack, 
   ChartLegend, 
+  ChartScatter,
   ChartThemeColor, 
   createContainer
 } from '@patternfly/react-charts';
 
 import { gql, useQuery } from '@apollo/client';
+import { chartColors, axisStyle } from './chartTheme';
 import client from 'src/apolloclient'
 
 interface ItemSalesTrendsChartState { data: any[] }
@@ -83,6 +85,8 @@ export class ItemSalesTrendsChart extends React.Component<Record<string, never>,
         const data = this.state.data;
 
         const CursorVoronoiContainer = createContainer("cursor", "voronoi");
+        // ChartThemeColor.multiOrdered の系列色 (マーカーを面グラフの色に合わせるため)
+        const colorScale = chartColors;
         
         return (
                     <Card isHoverable>
@@ -106,7 +110,7 @@ export class ItemSalesTrendsChart extends React.Component<Record<string, never>,
                                 legendPosition="bottom-left"
                                 legendAllowWrap={true}
                                 legendComponent={
-                                  <ChartLegend style={{labels: {fontSize: 10}}}/>
+                                  <ChartLegend style={{labels: {fontSize: 10, fill: '#e0e0e0'}}}/>
                                 }
                                 height={230}
                                 padding={{
@@ -116,10 +120,11 @@ export class ItemSalesTrendsChart extends React.Component<Record<string, never>,
                                 top: 0,
                                 }}
                                 //maxDomain={{y: 50}}
-                                themeColor={ChartThemeColor.multiOrdered}
+                                colorScale={chartColors}
                                 width={600}
                               >
                                 <ChartAxis
+                                  style={axisStyle}
                                   tickFormat={(date) =>
                                     new Date(date).toLocaleDateString('ja-JP', {
                                       month: '2-digit',
@@ -129,6 +134,7 @@ export class ItemSalesTrendsChart extends React.Component<Record<string, never>,
                                     })
                                   }
                                 />
+                                <ChartAxis dependentAxis showGrid style={axisStyle} />
                                 <ChartStack>
                                   {data
                                     .filter(d => d.productItemSales.length > 0)
@@ -139,10 +145,27 @@ export class ItemSalesTrendsChart extends React.Component<Record<string, never>,
                                         x="saleDate"
                                         y="salesTotal"
                                         interpolation="monotoneX"
+                                        style={{ data: { fillOpacity: 0.35, strokeWidth: 2, stroke: colorScale[index % colorScale.length], fill: colorScale[index % colorScale.length] } }}
                                         name={value.item}
                                       />
                                     ))}
                                 </ChartStack>
+                                {/* 1 点しかない系列は面グラフでは線/面が描けず見えないため、点 (マーカー) を重ねて表示する */}
+                                {data
+                                  .filter(d => d.productItemSales.length > 0)
+                                  .map((value, index) => ({ value, index }))
+                                  .filter(({ value }) => value.productItemSales.length === 1)
+                                  .map(({ value, index }) => (
+                                    <ChartScatter
+                                      key={`pt-${value.item}-${index}`}
+                                      data={value.productItemSales}
+                                      x="saleDate"
+                                      y="salesTotal"
+                                      size={5}
+                                      name={`${value.item}-point`}
+                                      style={{ data: { fill: colorScale[index % colorScale.length] } }}
+                                    />
+                                  ))}
                             </Chart>
                         </CardBody>
                     </Card>

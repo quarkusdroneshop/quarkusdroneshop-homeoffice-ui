@@ -54,13 +54,13 @@ export class Dashboard extends React.Component {
     };
 
     return (
-      <React.Fragment>
+      <div className="ocp-dashboard">
         {/* ヘッダーセクション */}
-        <PageSection variant={PageSectionVariants.light}>
+        <PageSection variant={PageSectionVariants.light} className="ocp-page-header">
           <Level hasGutter>
             <LevelItem>
               <TextContent>
-                <Text component="h1" style={{ fontSize: '2rem', fontWeight: 700 }}>Dashboard</Text>
+                <Text component="h1">Dashboard</Text>
               </TextContent>
             </LevelItem>
 
@@ -113,7 +113,7 @@ export class Dashboard extends React.Component {
             </Flex>
           </PageSection>
         )}
-      </React.Fragment>
+      </div>
     );
   }
 }
