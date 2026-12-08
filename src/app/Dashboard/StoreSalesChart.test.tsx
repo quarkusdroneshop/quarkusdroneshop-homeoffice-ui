@@ -47,6 +47,29 @@ describe('StoreSalesChart コンポーネント', () => {
     (console.error as jest.Mock).mockRestore();
   });
 
+  test('実店舗が 1 つだけのときはダミー店舗 (OSAKA/NAGOYA/FUKUOKA/SAPPORO) を補う', async () => {
+    (mockClient.query as jest.Mock).mockResolvedValue({
+      data: { storeServerSalesByDate: [mockStoreSales[0]] },
+    });
+    await act(async () => { render(<StoreSalesChart />); });
+    await waitFor(() => {
+      const bars = screen.getAllByTestId('chart-bar');
+      // 商品 2 種 x (実店舗 1 + ダミー 4) = 各バーが 5 店舗分のデータを持つ
+      expect(bars.every(b => b.getAttribute('data-items') === '5')).toBe(true);
+    });
+  });
+
+  test('実店舗が複数あるときはダミーを補わない', async () => {
+    (mockClient.query as jest.Mock).mockResolvedValue({
+      data: { storeServerSalesByDate: mockStoreSales },
+    });
+    await act(async () => { render(<StoreSalesChart />); });
+    await waitFor(() => {
+      const bars = screen.getAllByTestId('chart-bar');
+      expect(bars.every(b => b.getAttribute('data-items') === '2')).toBe(true);
+    });
+  });
+
   test('カードタイトル "Store Sales" が表示される', async () => {
     (mockClient.query as jest.Mock).mockResolvedValue({
       data: { storeServerSalesByDate: [] },
