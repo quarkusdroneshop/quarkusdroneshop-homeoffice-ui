@@ -74,6 +74,8 @@ function formatTime(iso: string): string {
 
 function reasonLabel(code: string): string {
   const map: Record<string, string> = {
+    QUEUE_TIMEOUT:      'Stuck in Queue (30+ min)',
+    PROCESSING_TIMEOUT: 'Processing Timeout (30+ min)',
     INVENTORY_DEPLETED: 'Inventory Depleted',
     PAYMENT_TIMEOUT:    'Payment Timeout',
     DRONE_MALFUNCTION:  'Drone Malfunction',
@@ -91,12 +93,20 @@ class SupportPage extends React.Component<ISupportProps, State> {
     this.retryOrder = this.retryOrder.bind(this);
   }
 
+  intervalId: ReturnType<typeof setInterval> | undefined = undefined;
+
   componentDidMount() {
     this.loadData();
+    // Kafka 経由で DB に反映される状態をリアルタイムに表示するため 5 秒ごとに再取得
+    this.intervalId = setInterval(() => this.loadData(true), 5000);
   }
 
-  loadData() {
-    this.setState({ loading: true });
+  componentWillUnmount() {
+    if (this.intervalId) clearInterval(this.intervalId);
+  }
+
+  loadData(silent = false) {
+    if (!silent) this.setState({ loading: true });
     client
       .query({ query: GET_FAILED_ORDERS, fetchPolicy: 'no-cache' })
       .then(res => {
@@ -207,7 +217,7 @@ class SupportPage extends React.Component<ISupportProps, State> {
                   </Badge>
                 </FlexItem>
                 <FlexItem align={{ default: 'alignRight' }}>
-                  <Button variant="secondary" onClick={this.loadData} isDisabled={loading}>
+                  <Button variant="secondary" onClick={() => this.loadData()} isDisabled={loading}>
                     Refresh
                   </Button>
                 </FlexItem>

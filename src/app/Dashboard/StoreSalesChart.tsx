@@ -12,10 +12,10 @@ import {
     ChartBar,
     ChartStack,
     ChartVoronoiContainer,
-    ChartThemeColor,
-    ChartLegend,
+        ChartLegend,
     } from '@patternfly/react-charts';
 
+import { chartColors, axisStyle } from './chartTheme';
 import CaretDownIcon from '@patternfly/react-icons/dist/js/icons/caret-down-icon';
 
 import { gql, useQuery } from '@apollo/client';
@@ -149,21 +149,21 @@ export class StoreSalesChart extends React.Component<Record<string, never>, Stor
                   disable
                 />
               }
-              themeColor={ChartThemeColor.multiOrdered}
+              colorScale={chartColors}
               domainPadding={{ x: [30, 25] }}
               legendData={productLegend}
               legendOrientation="vertical"
               legendPosition="right"
-              legendComponent={<ChartLegend style={{ labels: { fontSize: 12, fontFamily: "'Red Hat Text', RedHatText, Arial, sans-serif" } }} />}
-              height={280}
-              padding={{ bottom: 70, left: 75, right: 200, top: 0 }}
-              width={500}
+              legendComponent={<ChartLegend style={{ labels: { fill: '#e0e0e0', fontSize: 12, fontFamily: "'Red Hat Text', RedHatText, Arial, sans-serif" } }} />}
+              height={400}
+              padding={{ bottom: 60, left: 60, right: 170, top: 10 }}
+              width={720}
             >
-              <ChartAxis style={{ tickLabels: { fontSize: 11, angle: -25, textAnchor: 'end' } }} />
-              <ChartAxis dependentAxis showGrid />
+              <ChartAxis style={{ ...axisStyle, tickLabels: { ...axisStyle.tickLabels, fontSize: 11, angle: -25, textAnchor: 'end' } }} />
+              <ChartAxis dependentAxis showGrid style={axisStyle} />
               <ChartStack>
                 {chartData.map((value, index) => (
-                  <ChartBar key={index} data={value} />
+                  <ChartBar key={index} data={value} barWidth={30} cornerRadius={{ top: 3 }} />
                 ))}
               </ChartStack>
             </Chart>

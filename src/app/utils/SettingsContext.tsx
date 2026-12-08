@@ -39,18 +39,20 @@ export const defaultSettings: AppSettings = {
   activeSite: 'all',
   visibleSections: { orderUp: true, sales: true, inventory: true },
   clusterDomains: {
-    'a-cluster': 'apps.ocp.49dgc.sandbox1447.opentlc.com',
-    'b-cluster': 'apps.ocp.hnkwm.sandbox225.opentlc.com',
+    // 既定値は空。実際の値はデプロイ時に clusters.env から決まり、homeoffice-backend
+    // (環境変数 CLUSTER_DOMAIN_A/B/C) 経由で getAppSettings として届く。
+    'a-cluster': '',
+    'b-cluster': '',
     'c-cluster': '',
   },
   serviceCluster: {
-    Web:         'b-cluster',
-    Counter:     'b-cluster',
+    Web:         'a-cluster',
+    Counter:     'a-cluster',
     QDCA10:      'b-cluster',
     QDCA10Pro:   'b-cluster',
     Inventory:   'b-cluster',
-    Homeoffice:  'a-cluster',
-    HomeofficUI: 'a-cluster',
+    Homeoffice:  'c-cluster',
+    HomeofficUI: 'c-cluster',
   },
 };
 

@@ -10,6 +10,7 @@ jest.mock('@patternfly/react-charts', () => ({
   ChartAxis: () => <div data-testid="chart-axis" />,
   ChartStack: ({ children }: any) => <div data-testid="chart-stack">{children}</div>,
   ChartLegend: () => <div data-testid="chart-legend" />,
+  ChartScatter: ({ name }: any) => <div data-testid={`chart-scatter-${name}`} />,
   ChartThemeColor: { multiOrdered: 'multi-ordered' },
   createContainer: () => () => <div />,
 }));
@@ -107,5 +108,14 @@ describe('ItemSalesTrendsChart コンポーネント', () => {
     });
     await act(async () => { render(<ItemSalesTrendsChart />); });
     expect(mockClient.query).toHaveBeenCalledTimes(1);
+  });
+
+  test('1 点しかない系列にはマーカー (ChartScatter) が描画される', async () => {
+    mockClient.query.mockResolvedValue({ data: { itemSalesTrendsByDate: mockProductSales } });
+    await act(async () => { render(<ItemSalesTrendsChart />); });
+    await waitFor(() => {
+      expect(screen.getByTestId('chart-scatter-QDC_A102-point')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('chart-scatter-QDC_A101-point')).not.toBeInTheDocument();
   });
 });

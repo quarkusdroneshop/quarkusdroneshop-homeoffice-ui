@@ -28,7 +28,7 @@ const CLUSTER_COLORS: Record<ClusterName, 'purple' | 'cyan' | 'orange'> = {
 };
 
 /** Extract a short identifier from a domain string.
- *  e.g. "apps.ocp.49dgc.sandbox1447.opentlc.com" → "49dgc.sandbox1447" */
+ *  e.g. "apps.ocp.rs8bq.sandbox417.opentlc.com" → "rs8bq.sandbox417" */
 function shortDomain(domain: string): string {
   if (!domain) return '(not configured)';
   // Remove leading "apps.ocp." and trailing ".opentlc.com" if present
