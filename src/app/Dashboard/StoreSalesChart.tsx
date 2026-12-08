@@ -143,7 +143,7 @@ export class StoreSalesChart extends React.Component<Record<string, never>, Stor
               legendOrientation="vertical"
               legendPosition="right"
               legendComponent={<ChartLegend style={{ labels: { fontSize: 12, fontFamily: "'Red Hat Text', RedHatText, Arial, sans-serif" } }} />}
-              height={330}
+              height={280}
               padding={{ bottom: 50, left: 75, right: 200, top: 0 }}
               width={500}
             >
