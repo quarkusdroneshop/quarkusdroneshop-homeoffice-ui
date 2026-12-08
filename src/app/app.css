@@ -72,7 +72,10 @@ h1, h2, h3, h4, h5, h6,
   flex-direction: column;
 }
 .equal-height-panels .pf-c-card {
-  height: 100%;
+  /* height:100% は親の高さが auto だと無効になり、stretch まで打ち消して
+     カードが中身の高さのままになる。auto + stretch で隣のカードと高さを揃える */
+  height: auto;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
 }
