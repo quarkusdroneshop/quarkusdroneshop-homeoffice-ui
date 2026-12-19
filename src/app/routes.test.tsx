@@ -77,6 +77,10 @@ describe('AppRoutes ルーティング', () => {
   });
 });
 
+// グループ (Order / Inventory / Settings) の中のルートも含めて、平らにする
+const flatRoutes = (): any[] =>
+  (routes as any[]).flatMap((r: any) => (r.routes ? r.routes : [r]));
+
 describe('routes 設定', () => {
   test('routes 配列がエクスポートされている', () => {
     expect(Array.isArray(routes)).toBe(true);
@@ -91,7 +95,7 @@ describe('routes 設定', () => {
   });
 
   test('OrderBoard ルートが "/orderboard" に設定されている', () => {
-    const ob = routes.find((r: any) => r.path === '/orderboard');
+    const ob = flatRoutes().find((r: any) => r.path === '/orderboard');
     expect(ob).toBeDefined();
     expect((ob as any).label).toBe('Order Board');
   });
@@ -100,7 +104,7 @@ describe('routes 設定', () => {
     const settings = routes.find((r: any) => r.label === 'Settings');
     expect(settings).toBeDefined();
     expect(Array.isArray((settings as any).routes)).toBe(true);
-    expect((settings as any).routes.length).toBe(2);
+    expect((settings as any).routes.length).toBe(3);
   });
 
   test('全フラット化ルートのパスが一意である', () => {
@@ -123,7 +127,7 @@ describe('routes 設定', () => {
   });
 
   test('Support ルートが isAsync=true を持つ', () => {
-    const support = routes.find((r: any) => r.path === '/support');
+    const support = flatRoutes().find((r: any) => r.path === '/support');
     expect(support).toBeDefined();
     expect((support as any).isAsync).toBe(true);
   });

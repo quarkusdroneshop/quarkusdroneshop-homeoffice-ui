@@ -10,78 +10,56 @@ jest.mock('@patternfly/react-charts', () => ({
   ChartAxis: () => <div />,
 }));
 
-jest.mock('./Web/WebItem', () => ({
-  WebItem: () => <div data-testid="web-item">WebItem</div>,
-}));
-
 import { SystemComponents } from './SystemComponents';
+
+// jsdom には fetch が無い。コンポーネントのヘルスチェック (fetch) は、失敗扱いにして、画面の表示だけを確かめる
+beforeEach(() => {
+  (global as any).fetch = jest.fn(() => Promise.reject(new Error('fetch is mocked')));
+});
+
+afterEach(() => {
+  delete (global as any).fetch;
+});
 
 describe('SystemComponents コンポーネント', () => {
   test('ページタイトルが表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getByText('Home Office')).toBeInTheDocument();
+    expect(screen.getByText('System Components')).toBeInTheDocument();
   });
 
   test('説明文が表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getByText(/Here is the status of each part of the system/i)).toBeInTheDocument();
+    expect(screen.getByText(/Status, inventory levels, and 6-month commit activity/i)).toBeInTheDocument();
   });
 
-  test('Counter コンポーネント行が表示される', () => {
+  test('Web / Counter / QDCA10 / QDCA10Pro / Inventory / Homeoffice の行が表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getByText('Counter')).toBeInTheDocument();
-    expect(screen.getByText('coordinates events in the system')).toBeInTheDocument();
+    ['Web', 'Counter', 'QDCA10', 'QDCA10Pro', 'Inventory', 'Homeoffice'].forEach(name => {
+      expect(screen.getByText(name)).toBeInTheDocument();
+    });
+    expect(screen.getByText('Homeoffice UI')).toBeInTheDocument();
   });
 
-  test('QDCA10 コンポーネント行が表示される', () => {
+  test('各行の説明が表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getByText('QDCA10')).toBeInTheDocument();
+    expect(screen.getByText('Event coordination and order routing')).toBeInTheDocument();
+    expect(screen.getByText('Drone inventory management and replenishment')).toBeInTheDocument();
+    expect(screen.getByText('Backend GraphQL API service')).toBeInTheDocument();
   });
 
-  test('QDCA10Pro コンポーネント行が表示される', () => {
+  test('Detail ボタンが、行の数だけ (7 つ) 表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getByText('QDCA10Pro')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /detail/i })).toHaveLength(7);
   });
 
-  test('Inventory コンポーネント行が表示される', () => {
+  test('ヘルスチェックに失敗しても、画面が表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getByText('Inventory')).toBeInTheDocument();
-    expect(screen.getByText(/stores and restocks the inventory/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Checking/).length).toBeGreaterThan(0);
   });
 
-  test('Detail ボタンが複数表示される', () => {
+  test('Detail ボタンをクリックするとドロワーが展開される', () => {
     render(<SystemComponents />);
-    const detailButtons = screen.getAllByRole('button', { name: /detail/i });
-    expect(detailButtons.length).toBeGreaterThanOrEqual(3);
-  });
-
-  test('Re-Stock ボタンが表示される', () => {
-    render(<SystemComponents />);
-    expect(screen.getByRole('button', { name: /re-stock/i })).toBeInTheDocument();
-  });
-
-  test('WebItem がレンダリングされる', () => {
-    render(<SystemComponents />);
-    expect(screen.getByTestId('web-item')).toBeInTheDocument();
-  });
-
-  test('データリストアイテムクリックでドロワーが展開される', () => {
-    render(<SystemComponents />);
-    const counterItem = document.getElementById('Counter');
-    if (counterItem) {
-      fireEvent.click(counterItem);
-      expect(screen.getByText('Counter Details')).toBeInTheDocument();
-    }
-  });
-
-  test('ドロワー閉じるボタンでドロワーが閉じる', () => {
-    render(<SystemComponents />);
-    const counterItem = document.getElementById('Counter');
-    if (counterItem) {
-      fireEvent.click(counterItem);
-      expect(screen.getByText('Counter Details')).toBeInTheDocument();
-      const closeBtn = screen.getByLabelText(/close drawer/i);
-      fireEvent.click(closeBtn);
-    }
+    fireEvent.click(screen.getAllByRole('button', { name: /detail/i })[1]);
+    expect(screen.getByText('Repository Info')).toBeInTheDocument();
   });
 });

@@ -37,7 +37,8 @@ describe('OrderBoard コンポーネント', () => {
   test('GraphQL 未接続時にエラーが表示される', async () => {
     await act(async () => { renderOrderBoard(); });
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument();
+      // PatternFly の Alert は role="alert" を持たないため、表示されるエラー文言で確かめる
+      expect(screen.getByText(/GraphQL unavailable/)).toBeInTheDocument();
     });
   });
 });

@@ -28,30 +28,38 @@ describe('Support コンポーネント', () => {
   test('DLQ セクションが表示される', async () => {
     await act(async () => { renderSupport(); });
     await waitFor(() => {
-      expect(screen.getByText(/失敗注文 \(DLQ\)/)).toBeInTheDocument();
+      expect(screen.getByText(/Failed Orders \(DLQ\)/)).toBeInTheDocument();
     });
   });
 
-  test('GraphQL 未接続時にデモデータが表示される', async () => {
+  test('GraphQL 未接続時にエラーメッセージと、空の状態が表示される', async () => {
+    await act(async () => { renderSupport(); });
+    await waitFor(() => {
+      expect(screen.getByText(/Failed to connect to backend/)).toBeInTheDocument();
+      expect(screen.getByText('No Failed Orders')).toBeInTheDocument();
+    });
+  });
+
+  test('失敗注文があるとき、注文と Retry ボタンが表示される', async () => {
+    (mockClient.query as jest.Mock).mockResolvedValue({
+      data: {
+        failedOrders: [{
+          orderId: 'ORD-E01', name: 'taro', item: 'QDC_A101',
+          failureReason: 'OUT_OF_STOCK', failedAt: '2026-12-19T00:00:00Z', retryCount: 0,
+        }],
+      },
+    });
     await act(async () => { renderSupport(); });
     await waitFor(() => {
       expect(screen.getByText('ORD-E01')).toBeInTheDocument();
-      expect(screen.getByText('在庫不足')).toBeInTheDocument();
+      expect(screen.getAllByText('Retry').length).toBeGreaterThan(0);
     });
   });
 
-  test('リトライボタンがレンダリングされる', async () => {
+  test('Refresh ボタンが表示される', async () => {
     await act(async () => { renderSupport(); });
     await waitFor(() => {
-      const buttons = screen.getAllByText('リトライ');
-      expect(buttons.length).toBeGreaterThan(0);
-    });
-  });
-
-  test('更新ボタンが表示される', async () => {
-    await act(async () => { renderSupport(); });
-    await waitFor(() => {
-      expect(screen.getByText('更新')).toBeInTheDocument();
+      expect(screen.getByText('Refresh')).toBeInTheDocument();
     });
   });
 });
