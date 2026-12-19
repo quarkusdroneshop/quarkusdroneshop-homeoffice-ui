@@ -103,5 +103,8 @@
     "react-use": "^17.6.0",
     "recharts": "^2.15.3",
     "victory-core": "^36.9.2"
+  },
+  "overrides": {
+    "js-cookie": "^3.0.7"
   }
 }
