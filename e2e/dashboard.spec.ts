@@ -17,9 +17,8 @@ test.describe('Dashboard ページ', () => {
     await expect(page.getByText('Inventory', { exact: true })).toBeVisible();
   });
 
-  test('Key Metrics セクションが表示される', async ({ page }) => {
-    // LabelGroup の categoryName ラベルが DOM に存在することを確認
-    await expect(page.getByText('Key Metrics')).toBeVisible();
+  test('Average OrderUp Time のカードが表示される', async ({ page }) => {
+    await expect(page.getByText(/Average OrderUp Time:/)).toBeVisible();
   });
 
   test('ページタイトルが正しい', async ({ page }) => {

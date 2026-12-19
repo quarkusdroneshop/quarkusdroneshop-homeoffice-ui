@@ -12,43 +12,34 @@ test.describe('System Components ページ', () => {
   });
 
   test('ページ見出しが表示される', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Home Office' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'System Components', level: 1 })).toBeVisible();
   });
 
   test('説明文が表示される', async ({ page }) => {
-    await expect(page.getByText(/Here is the status of each part of the system/i)).toBeVisible();
+    await expect(page.getByText(/Status, inventory levels, and 6-month commit activity/i)).toBeVisible();
   });
 
-  test('Counter コンポーネントが表示される', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Counter' })).toBeVisible();
-  });
+  for (const name of ['Web', 'Counter', 'QDCA10', 'QDCA10Pro', 'Inventory', 'Homeoffice', 'Homeoffice UI']) {
+    test(`${name} コンポーネントが表示される`, async ({ page }) => {
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    });
+  }
 
-  test('QDCA10 コンポーネントが表示される', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'QDCA10', exact: true })).toBeVisible();
-  });
+  // 行の Detail ボタンを押すと、ドロワーが展開される
+  const openCounterDetail = async (page: any) => {
+    await page.getByRole('button', { name: 'Detail' }).nth(1).click();
+  };
 
-  test('QDCA10Pro コンポーネントが表示される', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'QDCA10Pro' })).toBeVisible();
-  });
-
-  test('Inventory コンポーネントが表示される', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Inventory' })).toBeVisible();
-  });
-
-  test('Counter 行をクリックするとドロワーが展開される', async ({ page }) => {
-    await page.locator('#Counter').click();
-    await expect(page.getByText('Counter Details')).toBeVisible();
+  test('Counter の Detail ボタンでドロワーが展開される', async ({ page }) => {
+    await openCounterDetail(page);
+    await expect(page.getByRole('heading', { name: 'Counter Details' })).toBeVisible();
   });
 
   test('ドロワーの閉じるボタンでドロワーが閉じる', async ({ page }) => {
-    await page.locator('#Counter').click();
-    await expect(page.getByText('Counter Details')).toBeVisible();
+    await openCounterDetail(page);
+    await expect(page.getByRole('heading', { name: 'Counter Details' })).toBeVisible();
     await page.getByLabel(/close drawer/i).click();
-    await expect(page.getByText('Counter Details')).not.toBeVisible();
-  });
-
-  test('Inventory の Re-Stock ボタンが表示される', async ({ page }) => {
-    await expect(page.getByRole('button', { name: 'Re-Stock' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Counter Details' })).not.toBeVisible();
   });
 
   test('Detail ボタンが複数ある', async ({ page }) => {

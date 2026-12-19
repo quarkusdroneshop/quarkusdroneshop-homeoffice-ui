@@ -18,8 +18,10 @@ test.describe('ナビゲーション', () => {
   test('ナビゲーションメニューが全て表示される', async ({ page }) => {
     await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'System Components' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Support' })).toBeVisible();
-    await expect(page.getByText('Settings')).toBeVisible();
+    // Order / Inventory / Settings はグループ。Support はグループの中にある
+    await expect(page.getByText('Order', { exact: true })).toBeVisible();
+    await expect(page.getByText('Inventory', { exact: true })).toBeVisible();
+    await expect(page.getByText('Settings', { exact: true })).toBeVisible();
   });
 
   test('Dashboard リンクをクリックすると "/" に遷移する', async ({ page }) => {
@@ -35,6 +37,7 @@ test.describe('ナビゲーション', () => {
   });
 
   test('Support リンクをクリックすると遷移する', async ({ page }) => {
+    await page.getByText('Order', { exact: true }).click();
     await page.getByRole('link', { name: 'Support' }).click();
     await expect(page).toHaveURL('/support');
   });
@@ -45,7 +48,7 @@ test.describe('ナビゲーション', () => {
     await settingsGroup.click();
     await page.getByRole('link', { name: 'General' }).click();
     await expect(page).toHaveURL('/settings/general');
-    await expect(page.getByText('General Settings Page Title')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'General Settings' })).toBeVisible();
   });
 
   test('Settings > Profile に遷移する', async ({ page }) => {
@@ -53,7 +56,7 @@ test.describe('ナビゲーション', () => {
     await settingsGroup.click();
     await page.getByRole('link', { name: 'Profile' }).click();
     await expect(page).toHaveURL('/settings/profile');
-    await expect(page.getByText('Profile Settings Page Title')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Profile Settings' })).toBeVisible();
   });
 
   test('存在しないURLにアクセスすると 404 ページが表示される', async ({ page }) => {
