@@ -1,0 +1,30 @@
+# テスト専用の homeoffice-ui-candidate。品質ゲート (DAST・E2E) の対象にする。
+# homeoffice-ui は、Kafka も DB も持たない。画面の /graphql は、本番の homeoffice-backend に転送されるだけ (読み取りが中心)。
+# イメージ (digest) は、Pipeline が、起動の前に、1 回の apply で渡す。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+nameSuffix: -candidate
+labels:
+  - pairs:
+      app: homeoffice-ui-candidate
+    includeSelectors: true
+    includeTemplates: true
+patches:
+  - target: { kind: Deployment, name: homeoffice-ui }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/name
+        value: homeoffice-ui-candidate
+      - op: replace
+        path: /metadata/labels/app.kubernetes.io~1instance
+        value: quarkusdroneshop-homeoffice-ui-candidate
+      - op: replace
+        path: /spec/template/metadata/labels/app.kubernetes.io~1instance
+        value: quarkusdroneshop-homeoffice-ui-candidate
+  - target: { kind: Route, name: homeoffice-ui }
+    patch: |-
+      - op: replace
+        path: /spec/to/name
+        value: homeoffice-ui-candidate

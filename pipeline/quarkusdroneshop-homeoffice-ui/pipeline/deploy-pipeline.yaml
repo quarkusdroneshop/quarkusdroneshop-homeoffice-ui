@@ -19,6 +19,12 @@ spec:
     - name: report-url
       description: Test report URL
       value: $(tasks.pipeline-summary.results.report-url)
+    - name: argocd-url
+      description: ArgoCD の画面の、Application の URL (ゲートが失敗したときは、ここで Sync する)
+      value: $(tasks.argocd-release.results.argocd-url)
+    - name: release-decision
+      description: auto-synced (自動でリリース) / waiting-for-approval (人の承認待ち) / skipped
+      value: $(tasks.argocd-release.results.decision)
   workspaces:
     - name: shared-workspace
   tasks:
@@ -125,7 +131,7 @@ spec:
         name: wapiti-scan
       params:
         - name: APP_NAME
-          value: homeoffice-ui
+          value: homeoffice-ui-candidate
         - name: NAMESPACE
           value: "quarkusdroneshop-demo"
       workspaces:
@@ -141,7 +147,7 @@ spec:
         name: nodejs-playwright-e2e
       params:
         - name: APP_NAME
-          value: homeoffice-ui
+          value: homeoffice-ui-candidate
         - name: NAMESPACE
           value: "quarkusdroneshop-demo"
         - name: CONTEXT_DIR
@@ -223,15 +229,9 @@ spec:
             # set -e を使わない: 個々のコマンドでエラーハンドリングする
             # (一つのコマンドの失敗でパイプライン全体が止まるのを防ぐ)
 
-            # ---- クリーンアップ (DC・Deployment・関連リソースをすべて削除) ----
-            oc delete route homeoffice-ui       -n quarkusdroneshop-demo --ignore-not-found=true
-            oc delete svc homeoffice-ui         -n quarkusdroneshop-demo --ignore-not-found=true
-            oc delete deployment homeoffice-ui  -n quarkusdroneshop-demo --ignore-not-found=true
-            oc delete dc/homeoffice-ui          -n quarkusdroneshop-demo --ignore-not-found=true
-            oc delete rc -l app=homeoffice-ui   -n quarkusdroneshop-demo --ignore-not-found=true
-            oc delete is homeoffice-ui          -n quarkusdroneshop-demo --ignore-not-found=true
-            oc delete bc/homeoffice-ui          -n quarkusdroneshop-demo --ignore-not-found=true
-            oc delete istag homeoffice-ui:latest -n quarkusdroneshop-demo --ignore-not-found=true
+            # 本番扱いの homeoffice-ui (ArgoCD が管理) と、その ImageStream・Route は、消さない
+            NS=quarkusdroneshop-demo
+            REPO=image-registry.openshift-image-registry.svc:5000/$NS/homeoffice-ui
 
             echo "legacy-peer-deps=true" > .npmrc
 
@@ -254,71 +254,80 @@ spec:
             ./set-endpoint.sh
 
             # ---- ビルド ----
-            oc new-build \
-              --binary \
-              --name=homeoffice-ui \
-              --image-stream=openshift/nodejs:20-ubi8 \
-              -n quarkusdroneshop-demo
+            oc delete bc/homeoffice-ui -n $NS --ignore-not-found=true
+            oc new-build --binary --name=homeoffice-ui --image-stream=openshift/nodejs:20-ubi8 -n $NS
             if [ $? -ne 0 ]; then echo "ERROR: new-build failed" && exit 1; fi
-
-            oc start-build homeoffice-ui --from-dir=. --follow -n quarkusdroneshop-demo
+            oc start-build homeoffice-ui --from-dir=. --follow -n $NS
             if [ $? -ne 0 ]; then echo "ERROR: start-build failed" && exit 1; fi
+            DIGEST=$(oc get istag homeoffice-ui:latest -n $NS -o jsonpath='{.image.metadata.name}')
+            echo "ビルドしたイメージ: $REPO@$DIGEST"
+            case "$DIGEST" in sha256:*) ;; *) echo "ERROR: イメージの digest が取れません"; exit 1;; esac
 
-            # ---- デプロイ ----
-            # --as-deployment-config=false を試み、失敗した場合は省略 (OCP バージョン差吸収)
-            oc new-app homeoffice-ui --name=homeoffice-ui --allow-missing-images \
-              --as-deployment-config=false -n quarkusdroneshop-demo 2>/dev/null || \
-            oc new-app homeoffice-ui --name=homeoffice-ui --allow-missing-images \
-              -n quarkusdroneshop-demo
-            if [ $? -ne 0 ]; then echo "ERROR: new-app failed" && exit 1; fi
-
-            # DC が作成された場合は DC template に securityContext を設定 (rollout は1回)
-            if oc get dc/homeoffice-ui -n quarkusdroneshop-demo &>/dev/null; then
-              echo "DeploymentConfig detected — patching DC template"
-              oc rollout pause dc/homeoffice-ui -n quarkusdroneshop-demo || true
-              oc patch dc/homeoffice-ui -n quarkusdroneshop-demo --type=json -p='[
-                {"op":"add","path":"/spec/template/spec/containers/0/securityContext","value":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsNonRoot":true}},
-                {"op":"add","path":"/spec/template/spec/securityContext","value":{"seccompProfile":{"type":"RuntimeDefault"}}}
-              ]' || true
-              oc rollout resume dc/homeoffice-ui -n quarkusdroneshop-demo
-              oc rollout status dc/homeoffice-ui -n quarkusdroneshop-demo --timeout=180s
-            else
-              echo "Deployment detected — patching Deployment"
-              oc patch deployment/homeoffice-ui -n quarkusdroneshop-demo --type=json -p='[
-                {"op":"add","path":"/spec/template/spec/containers/0/securityContext","value":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsNonRoot":true}},
-                {"op":"add","path":"/spec/template/spec/securityContext","value":{"seccompProfile":{"type":"RuntimeDefault"}}}
-              ]' || true
-              oc rollout status deployment/homeoffice-ui -n quarkusdroneshop-demo --timeout=180s
+            # ---- 隔離した homeoffice-ui-candidate を起動する (DAST・E2E の対象) ----
+            # イメージ (digest) は、起動の前に、1 回の apply で渡す (起動の後に oc set image を重ねると、Pod が 2 回、入れ替わる)
+            WORK=$(mktemp -d)
+            cp -r deploy $WORK/deploy
+            mkdir -p $WORK/deploy/final
+            cat > $WORK/deploy/final/kustomization.yaml <<EOK
+            apiVersion: kustomize.config.k8s.io/v1beta1
+            kind: Kustomization
+            resources:
+              - ../candidate
+            images:
+              - name: $REPO
+                newName: $REPO
+                digest: $DIGEST
+            EOK
+            oc delete -k deploy/candidate -n $NS --ignore-not-found=true || true
+            oc kustomize $WORK/deploy/final | grep -E "image:"
+            oc apply -k $WORK/deploy/final -n $NS
+            if ! oc rollout status deployment/homeoffice-ui-candidate -n $NS --timeout=600s; then
+              # 失敗の原因が、後片付け (finally) で消えてしまうので、先にログと状態を、出力に残す
+              echo "================ candidate が起動しません。診断の情報 ================"
+              oc get pods -n $NS -l app=homeoffice-ui-candidate -o wide || true
+              for P in $(oc get pods -n $NS -l app=homeoffice-ui-candidate -o name | head -3); do
+                echo "--- $P の状態"
+                oc get $P -n $NS -o jsonpath='{range .status.containerStatuses[*]}{.state}{" last="}{.lastState}{"\n"}{end}' || true
+                echo "--- $P のログ (末尾 80 行)"
+                oc logs $P -n $NS --previous --tail=80 2>&1 || oc logs $P -n $NS --tail=80 2>&1 || true
+              done
+              oc get events -n $NS --sort-by=.lastTimestamp | grep -i candidate | tail -15 || true
+              exit 1
             fi
+      workspaces:
+        - name: source
+          workspace: shared-workspace
+    # 品質ゲートを通ったときだけ、自動で Sync する。通らないときは、OutOfSync のまま止め、人が ArgoCD で Sync する
+    - name: argocd-release
+      runAfter:
+        - pipeline-summary
+      taskRef:
+        kind: Task
+        name: argocd-release
+      params:
+        - name: APP_NAME
+          value: homeoffice-ui
+        - name: NAMESPACE
+          value: quarkusdroneshop-demo
+        - name: APPLICATION
+          value: quarkusdroneshop-homeoffice-ui
+        - name: REPORT_URL
+          value: $(tasks.pipeline-summary.results.report-url)
+      workspaces:
+        - name: source
+          workspace: shared-workspace
 
-            # ── liveness/readiness プローブ設定（SPA のため / をヘルスチェック対象に使用）──
-            oc set probe deployment/homeoffice-ui --liveness --get-url=http://:8080/ --initial-delay-seconds=15 --period-seconds=15 -n quarkusdroneshop-demo 2>/dev/null || true
-            oc set probe deployment/homeoffice-ui --readiness --get-url=http://:8080/ --initial-delay-seconds=10 --period-seconds=10 -n quarkusdroneshop-demo 2>/dev/null || true
-            oc set probe dc/homeoffice-ui --liveness --get-url=http://:8080/ --initial-delay-seconds=15 --period-seconds=15 -n quarkusdroneshop-demo 2>/dev/null || true
-            oc set probe dc/homeoffice-ui --readiness --get-url=http://:8080/ --initial-delay-seconds=10 --period-seconds=10 -n quarkusdroneshop-demo 2>/dev/null || true
-
-            oc expose svc homeoffice-ui --name=homeoffice-ui -n quarkusdroneshop-demo 2>/dev/null || true
-            oc patch route homeoffice-ui -n quarkusdroneshop-demo --type=merge -p '{"spec":{"tls":{"termination":"edge","insecureEdgeTerminationPolicy":"Redirect"}}}' || true
-            # HTTP は HTTPS へ転送する。ルーターの Cookie (Secure なし) と、HSTS の指摘 (DAST) への対応
-            oc annotate route homeoffice-ui -n quarkusdroneshop-demo haproxy.router.openshift.io/disable_cookies=true --overwrite || true
-            oc annotate route homeoffice-ui -n quarkusdroneshop-demo 'haproxy.router.openshift.io/hsts_header=max-age=31536000;includeSubDomains' --overwrite || true
-
-            oc annotate deployment -l app=homeoffice-ui \
-              app.openshift.io/connects-to='["homeoffice-backend"]' \
-              -n quarkusdroneshop-demo --overwrite 2>/dev/null || true
-            oc label deployment -l app=homeoffice-ui \
-              app.kubernetes.io/name=nodejs \
-              -n quarkusdroneshop-demo --overwrite 2>/dev/null || true
-            oc label deployment -l app=homeoffice-backend \
-              app.kubernetes.io/name=quarkus \
-              -n quarkusdroneshop-demo --overwrite 2>/dev/null || true
-            oc label dc -l app=postgres \
-              app.kubernetes.io/name=postgresql \
-              -n quarkusdroneshop-demo --overwrite 2>/dev/null || true
-
-            echo "==== Deploy complete ===="
-            oc get pods -l app=homeoffice-ui -n quarkusdroneshop-demo
-
+  finally:
+    # テスト専用の homeoffice-ui-candidate は、成功・失敗に関わらず、最後に必ず消す
+    - name: cleanup-candidate
+      taskRef:
+        kind: Task
+        name: push-app-task
+      params:
+        - name: SCRIPT
+          value: |
+            #!/bin/bash
+            oc delete -k deploy/candidate -n quarkusdroneshop-demo --ignore-not-found=true || true
       workspaces:
         - name: source
           workspace: shared-workspace

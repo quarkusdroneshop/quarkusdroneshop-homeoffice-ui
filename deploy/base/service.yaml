@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: homeoffice-ui
+  labels:
+    app: homeoffice-ui
+spec:
+  selector:
+    app: homeoffice-ui
+  ports:
+    - name: 8080-tcp
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

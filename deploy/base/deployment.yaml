@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homeoffice-ui
+  labels:
+    app: homeoffice-ui
+    app.kubernetes.io/name: nodejs
+    app.kubernetes.io/instance: quarkusdroneshop-homeoffice-ui
+    app.kubernetes.io/part-of: quarkusdroneshop
+  annotations:
+    app.openshift.io/connects-to: '["homeoffice-backend"]'
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: homeoffice-ui
+  template:
+    metadata:
+      labels:
+        app: homeoffice-ui
+        app.kubernetes.io/name: nodejs
+        app.kubernetes.io/instance: quarkusdroneshop-homeoffice-ui
+        app.kubernetes.io/part-of: quarkusdroneshop
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: homeoffice-ui
+          # digest は、ArgoCD の Application (spec.source.kustomize.images) が、Pipeline の実行のたびに固定する
+          image: image-registry.openshift-image-registry.svc:5000/quarkusdroneshop-demo/homeoffice-ui:latest
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            runAsNonRoot: true
+          # SPA のため、/ をヘルスチェックに使う
+          livenessProbe:
+            httpGet: { path: /, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
