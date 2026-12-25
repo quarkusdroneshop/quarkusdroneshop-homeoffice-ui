@@ -4,21 +4,16 @@ React + TypeScript 製のホームオフィスダッシュボード。`homeoffic
 
 ## 画面構成
 
-| ページ | パス | 説明 |
+| 画面 | パス | 概要 |
 |---|---|---|
-| Dashboard | `/` | 売上チャート群・在庫アラート・平均処理時間 |
-| OrderBoard | `/orderboard` | 直近4時間のライブ注文 (Kanban: IN_QUEUE / IN_PROGRESS / FULFILLED) |
-| Settings | `/settings` | GraphQL エンドポイント等の設定表示 |
-| Support | `/support` | サポート情報 |
+| ダッシュボード | `/` | 直近24時間の注文数などの数値と要対応、時間ごとの注文数、店舗別・商品別の売上、平均注文処理時間 |
+| 在庫管理 | `/inventory` | パーツと機材の在庫を、残りの少ない順にイラスト付きで表示します (10秒ごとに更新)。区分と名前で絞り込み、品目を選んで補充、または在庫切れにできます |
+| 進行中の注文 | `/orderboard` | ライブの注文を、受付・進行・完了の列で表示します。拠点で絞り込めます。デモ用に、受付の注文は画面上で数秒後に進行、完了へと進めて見せます (バックエンドの状態は変えません) |
+| 失敗した注文 | `/support` | 失敗した注文 (DLQ) の理由と再試行回数を表示し、再実行できます |
+| システム | `/systemcomponents` | 各サービスの状態 (CPU、メモリなど) |
+| 設定 | `/settings/general`、`/settings/profile`、`/settings/cluster` | 表示や接続の設定 |
 
-### Dashboard コンポーネント
-
-- **StoreSalesChart** – 店舗別売上 (棒グラフ)
-- **ItemSalesChart** – 商品別売上 (棒グラフ)
-- **ItemSalesTrendsChart** – 商品別日別売上推移 (折れ線グラフ)
-- **AverageOrderTimeChart** – 平均注文処理時間 (P50/P95/P99)
-- **InventoryAlert** – 在庫切れアラート
-- **MockerSwitch** – モック切替スイッチ
+ダッシュボードの表示項目は、画面上部のラベルで切り替えられます。
 
 ## Apollo Client 設定
 
