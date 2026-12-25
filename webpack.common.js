@@ -130,6 +130,8 @@ module.exports = env => {
       new CopyPlugin({
         patterns: [
           { from: './src/app/favicon.ico', to: 'images' },
+          // 在庫管理のイラスト。quarkusdroneshop-web の images/part と images/base の写し
+          { from: './src/app/images/stock', to: 'images/stock' },
         ]
       }),
     ],

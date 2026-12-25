@@ -5,6 +5,7 @@ import { SettingsContext } from '../utils/SettingsContext';
 import {
   GET_STOCK, RESTOCK_ITEM, RESTOCK_PART, STATUS_LABEL, Kind, StockRow, statusOf, toRows,
 } from './stock';
+import { StockImage } from './StockImage';
 
 const ALL = 'すべて';
 const SHORT = '在庫切れ・わずか';
@@ -132,8 +133,13 @@ const InventoryManagement: React.FunctionComponent = () => {
                   return (
                     <tr key={row.id} className={row.id === current?.id ? 'ho-on' : ''} onClick={() => setSelected(row.id)}>
                       <td>
-                        <button type="button" className="ho-rowbutton">{row.name}</button>
-                        {row.name !== row.id && <small>{row.id}</small>}
+                        <div className="ho-item">
+                          <StockImage row={row} out={status === 'out'} />
+                          <div>
+                            <button type="button" className="ho-rowbutton">{row.name}</button>
+                            {row.name !== row.id && <small>{row.id}</small>}
+                          </div>
+                        </div>
                       </td>
                       <td><b>{row.quantity}</b></td>
                       <td>
@@ -150,6 +156,7 @@ const InventoryManagement: React.FunctionComponent = () => {
           </div>
           {current && (
             <aside className="ho-card ho-panel" aria-label="補充">
+              <StockImage row={current} out={current.quantity === 0} large />
               <span className={`ho-tag ho-${statusOf(current.quantity, threshold)}`}>
                 {STATUS_LABEL[statusOf(current.quantity, threshold)]}
               </span>

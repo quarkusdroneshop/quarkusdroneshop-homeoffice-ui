@@ -56,6 +56,17 @@ describe('InventoryManagement', () => {
     await waitFor(() => expect(screen.getByText(/在庫を取得できません/)).toBeInTheDocument());
   });
 
+  test('専用の絵が無ければ分類の絵にし、それも無ければ出さない', async () => {
+    const { container } = render(<InventoryManagement />);
+    await screen.findAllByText('在庫切れ');
+    const img = () => container.querySelector('aside img');
+    expect(img()?.getAttribute('src')).toBe('/images/stock/part/CAMERA_4K.svg');
+    fireEvent.error(img() as Element);
+    expect(img()?.getAttribute('src')).toBe('/images/stock/part/CAMERA.svg');
+    fireEvent.error(img() as Element);
+    expect(img()).toBeNull();
+  });
+
   test('状態の判定', () => {
     expect([statusOf(0, 20), statusOf(20, 20), statusOf(21, 20)]).toEqual(['out', 'low', 'ok']);
   });
