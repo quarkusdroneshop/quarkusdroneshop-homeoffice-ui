@@ -137,11 +137,11 @@ export class StoreSalesChart extends React.Component<Record<string, never>, Stor
   
       return (
         <Card style={{ width: '100%', minWidth: '480px' }}>
-          <CardTitle>Store Sales</CardTitle>
+          <CardTitle>店舗別の売上</CardTitle>
           <CardBody>
             <Chart
-              ariaDesc="Store Sales"
-              ariaTitle="Store Sales"
+              ariaDesc="店舗別の売上"
+              ariaTitle="店舗別の売上"
               containerComponent={
                 <ChartVoronoiContainer
                   labels={({ datum }) => `${datum.name}: ${datum.y}`}

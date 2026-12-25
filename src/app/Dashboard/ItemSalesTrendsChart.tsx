@@ -90,7 +90,7 @@ export class ItemSalesTrendsChart extends React.Component<Record<string, never>,
         
         return (
                     <Card isHoverable>
-                    <CardTitle>Item Sales Trends</CardTitle>
+                    <CardTitle>商品別の販売推移</CardTitle>
                         <CardBody>
                             <Chart
                                 ariaDesc="Item Sales"

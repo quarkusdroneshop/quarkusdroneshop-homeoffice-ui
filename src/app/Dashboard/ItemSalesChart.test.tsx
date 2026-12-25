@@ -21,12 +21,12 @@ describe('ItemSalesChart コンポーネント', () => {
     jest.clearAllMocks();
   });
 
-  test('カードタイトル "Item Sales Totals" が表示される', async () => {
+  test('カードタイトル "商品別の販売数" が表示される', async () => {
     (mockClient.query as jest.Mock).mockResolvedValue({
       data: { itemSalesTotalsByDate: mockSalesData },
     });
     await act(async () => { render(<ItemSalesChart />); });
-    expect(screen.getByText('Item Sales Totals')).toBeInTheDocument();
+    expect(screen.getByText('商品別の販売数')).toBeInTheDocument();
   });
 
   test('データ取得後に合計売上が ChartDonut の title に反映される', async () => {
@@ -44,7 +44,7 @@ describe('ItemSalesChart コンポーネント', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     (mockClient.query as jest.Mock).mockRejectedValue(new Error('network error'));
     await act(async () => { render(<ItemSalesChart />); });
-    expect(screen.getByText('Item Sales Totals')).toBeInTheDocument();
+    expect(screen.getByText('商品別の販売数')).toBeInTheDocument();
     (console.error as jest.Mock).mockRestore();
   });
 

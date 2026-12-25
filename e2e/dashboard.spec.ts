@@ -17,8 +17,8 @@ test.describe('Dashboard ページ', () => {
     await expect(page.getByText('在庫切れのパーツ')).toBeVisible();
   });
 
-  test('Average OrderUp Time のカードが表示される', async ({ page }) => {
-    await expect(page.getByText(/Average OrderUp Time:/)).toBeVisible();
+  test('平均の製造完了時間 のカードが表示される', async ({ page }) => {
+    await expect(page.getByText(/平均の製造完了時間:/)).toBeVisible();
   });
 
   test('ページタイトルが正しい', async ({ page }) => {

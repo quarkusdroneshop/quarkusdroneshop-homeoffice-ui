@@ -171,7 +171,7 @@ export class AverageOrderTimeChart extends React.Component<{}, State> {
     return (
       <Card isHoverable style={{ width: '100%', minWidth: '480px' }}>
         <CardTitle style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>Average OrderUp Time: {displayText}</span>
+          <span>平均の製造完了時間: {displayText}</span>
           <Checkbox
             id="demo-mode-toggle"
             label="Only DEMO"
@@ -183,7 +183,7 @@ export class AverageOrderTimeChart extends React.Component<{}, State> {
         <CardBody>
           <ChartBullet
             ariaDesc="Order processing performance"
-            ariaTitle="Average OrderUp Time"
+            ariaTitle="平均の製造完了時間"
             height={250}
             width={550}
             minDomain={{ y: 0 }}

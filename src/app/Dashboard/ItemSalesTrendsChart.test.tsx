@@ -44,12 +44,12 @@ describe('ItemSalesTrendsChart コンポーネント', () => {
     jest.clearAllMocks();
   });
 
-  test('カードタイトル "Item Sales Trends" が表示される', async () => {
+  test('カードタイトル "商品別の販売推移" が表示される', async () => {
     (mockClient.query as jest.Mock).mockResolvedValue({
       data: { itemSalesTrendsByDate: [] },
     });
     await act(async () => { render(<ItemSalesTrendsChart />); });
-    expect(screen.getByText('Item Sales Trends')).toBeInTheDocument();
+    expect(screen.getByText('商品別の販売推移')).toBeInTheDocument();
   });
 
   test('データ取得後にチャートが描画される', async () => {
@@ -81,7 +81,7 @@ describe('ItemSalesTrendsChart コンポーネント', () => {
       data: { itemSalesTrendsByDate: mockProductSales },
     });
     await act(async () => { render(<ItemSalesTrendsChart />); });
-    expect(screen.getByText('Item Sales Trends')).toBeInTheDocument();
+    expect(screen.getByText('商品別の販売推移')).toBeInTheDocument();
   });
 
   test('GraphQL エラー時もクラッシュしない', async () => {
@@ -90,7 +90,7 @@ describe('ItemSalesTrendsChart コンポーネント', () => {
     // ItemSalesTrendsChart はエラーを catch しないため unhandledRejection になる可能性がある
     // コンポーネント自体はクラッシュせず表示されることを確認する
     await act(async () => { render(<ItemSalesTrendsChart />); });
-    expect(screen.getByText('Item Sales Trends')).toBeInTheDocument();
+    expect(screen.getByText('商品別の販売推移')).toBeInTheDocument();
     (console.error as jest.Mock).mockRestore();
   });
 
@@ -99,7 +99,7 @@ describe('ItemSalesTrendsChart コンポーネント', () => {
       data: { itemSalesTrendsByDate: undefined },
     });
     await act(async () => { render(<ItemSalesTrendsChart />); });
-    expect(screen.getByText('Item Sales Trends')).toBeInTheDocument();
+    expect(screen.getByText('商品別の販売推移')).toBeInTheDocument();
   });
 
   test('componentDidMount で query が呼ばれる', async () => {

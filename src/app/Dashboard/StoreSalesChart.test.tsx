@@ -70,12 +70,12 @@ describe('StoreSalesChart コンポーネント', () => {
     });
   });
 
-  test('カードタイトル "Store Sales" が表示される', async () => {
+  test('カードタイトル "店舗別の売上" が表示される', async () => {
     (mockClient.query as jest.Mock).mockResolvedValue({
       data: { storeServerSalesByDate: [] },
     });
     await act(async () => { render(<StoreSalesChart />); });
-    expect(screen.getByText('Store Sales')).toBeInTheDocument();
+    expect(screen.getByText('店舗別の売上')).toBeInTheDocument();
   });
 
   test('データ取得後にチャートが描画される', async () => {
@@ -127,13 +127,13 @@ describe('StoreSalesChart コンポーネント', () => {
       data: { storeServerSalesByDate: [] },
     });
     await act(async () => { render(<StoreSalesChart />); });
-    expect(screen.getByText('Store Sales')).toBeInTheDocument();
+    expect(screen.getByText('店舗別の売上')).toBeInTheDocument();
   });
 
   test('GraphQL エラー時もクラッシュしない', async () => {
     (mockClient.query as jest.Mock).mockRejectedValue(new Error('network error'));
     await act(async () => { render(<StoreSalesChart />); });
-    expect(screen.getByText('Store Sales')).toBeInTheDocument();
+    expect(screen.getByText('店舗別の売上')).toBeInTheDocument();
   });
 
   test('componentDidMount で query が呼ばれる', async () => {

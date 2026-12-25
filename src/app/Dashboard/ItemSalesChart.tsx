@@ -76,7 +76,7 @@ export class ItemSalesChart extends React.Component<Record<string, never>, ItemS
 
     return (
       <Card isHoverable>
-        <CardTitle>Item Sales Totals</CardTitle>
+        <CardTitle>商品別の販売数</CardTitle>
         <CardBody>
           <div style={{ width: '100%', maxWidth: '400px' }}>
             <ChartDonut
@@ -90,7 +90,7 @@ export class ItemSalesChart extends React.Component<Record<string, never>, ItemS
               legendPosition="right"
               legendComponent={<ChartLegend style={{ labels: { fontSize: 12, fill: '#e0e0e0' } }} />}
               padding={{ top: 20, bottom: 20, left: 20, right: 150 }}
-              subTitle="Last 7 Days"
+              subTitle="直近7日間"
               title={totalSales}
               colorScale={chartColors}
               innerRadius={72}
