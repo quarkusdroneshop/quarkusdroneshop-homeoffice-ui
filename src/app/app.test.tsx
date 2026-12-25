@@ -27,22 +27,20 @@ describe('App — レイアウトとナビゲーション', () => {
 
   test('ナビゲーションリンクが全て表示される', () => {
     renderApp();
-    // PF4 の Nav は DOM には存在する（モバイルビューでは collapsed だが DOM 上には残る）
-    expect(screen.getAllByText('Dashboard').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('System Components')).toBeInTheDocument();
-    expect(screen.getByText('Support')).toBeInTheDocument();
-    expect(screen.getByText('Settings')).toBeInTheDocument();
+    ['ダッシュボード', '在庫管理', '注文ボード', 'システム', '設定'].forEach((name) =>
+      expect(screen.getByRole('link', { name })).toBeInTheDocument()
+    );
   });
 
   test('デフォルトで Dashboard ページが表示される', () => {
     renderApp('/');
-    // ページ内の見出し（h1）として Dashboard が表示される
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    // ページ内の見出し（h1）が表示される
+    expect(screen.getByRole('heading', { name: 'ダッシュボード' })).toBeInTheDocument();
   });
 
-  test('nav-toggle ボタンが存在する', () => {
-    renderApp();
-    expect(document.getElementById('nav-toggle')).toBeInTheDocument();
+  test('失敗した注文は注文ボードのページから開ける', () => {
+    renderApp('/orderboard');
+    expect(screen.getByRole('link', { name: '失敗した注文' })).toBeInTheDocument();
   });
 
   test('バージョン番号が表示される', () => {

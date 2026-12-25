@@ -1,19 +1,6 @@
 import * as React from 'react';
 import { NavLink, useLocation, useHistory } from 'react-router-dom';
-import {
-  Nav,
-  NavList,
-  NavItem,
-  NavExpandable,
-  Page,
-  PageHeader,
-  PageSidebar,
-  SkipToContent,
-  Text,
-  PageHeaderTools,
-  Tooltip,
-} from '@patternfly/react-core';
-import { routes, IAppRoute, IAppRouteGroup } from '@app/routes';
+import { Tooltip } from '@patternfly/react-core';
 import logo from '@app/images/drone-16x16.png';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const packageJson: { version: string } = require('../../../package.json');
@@ -42,6 +29,27 @@ const GET_INVENTORY = gql`
   }
 `;
 
+const SECTIONS = [
+  { label: 'ダッシュボード', pages: [{ label: 'ダッシュボード', path: '/' }] },
+  { label: '在庫管理', pages: [{ label: '在庫管理', path: '/inventory' }] },
+  {
+    label: '注文ボード',
+    pages: [
+      { label: '進行中の注文', path: '/orderboard' },
+      { label: '失敗した注文', path: '/support' },
+    ],
+  },
+  { label: 'システム', pages: [{ label: 'システム', path: '/systemcomponents' }] },
+  {
+    label: '設定',
+    pages: [
+      { label: '一般', path: '/settings/general' },
+      { label: 'プロフィール', path: '/settings/profile' },
+      { label: 'クラスタ', path: '/settings/cluster' },
+    ],
+  },
+];
+
 interface IAppLayout {
   children: React.ReactNode;
 }
@@ -53,20 +61,11 @@ interface NotificationState {
 }
 
 const AppLayout: React.FunctionComponent<IAppLayout> = ({ children }) => {
-  const [isNavOpen, setIsNavOpen] = React.useState(true);
-  const [isMobileView, setIsMobileView] = React.useState(true);
-  const [isNavOpenMobile, setIsNavOpenMobile] = React.useState(false);
   const [notifications, setNotifications] = React.useState<NotificationState>({
     dlqCount: 0,
     systemAlert: false,
     alertMessages: [],
   });
-
-  const onNavToggleMobile = () => setIsNavOpenMobile(!isNavOpenMobile);
-  const onNavToggle = () => setIsNavOpen(!isNavOpen);
-  const onPageResize = (props: { mobileView: boolean; windowSize: number }) => {
-    setIsMobileView(props.mobileView);
-  };
 
   // Backend polling (every 30s): DLQ + inventory health
   React.useEffect(() => {
@@ -134,125 +133,65 @@ const AppLayout: React.FunctionComponent<IAppLayout> = ({ children }) => {
     ? notifications.alertMessages.join(' / ')
     : 'すべて正常';
 
-  function LogoImg() {
-    const history = useHistory();
-    return (
-      <div onClick={() => history.push('/')}>
-        <span className="menulogo">
-          <img src={logo} alt="Quarkus Droneshop Homeoffice" />
-        </span>
-        <span className="menutitle">
-          <Text component="p">Quarkus Droneshop Homeoffice</Text>
-        </span>
-      </div>
-    );
-  }
-
-  // 通知アイコン + Release バージョン
-  const HeaderTools = (
-    <PageHeaderTools>
-      <div className="app-notification-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-        <Tooltip content={tooltipMsg} position="bottom">
-          <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', cursor: 'default' }}>
-            {hasAlert ? (
-              <ExclamationCircleIcon
-                style={{ color: '#c9190b', fontSize: '18px' }}
-                aria-label="システム警告あり"
-              />
-            ) : (
-              <BellIcon
-                style={{ color: '#8a8d90', fontSize: '18px' }}
-                aria-label="通知なし"
-              />
-            )}
-            {hasAlert && <span className="app-notification-dot" />}
-          </span>
-        </Tooltip>
-        <span>Release {packageJson.version}</span>
-      </div>
-    </PageHeaderTools>
-  );
-
-  const Header = (
-    <PageHeader
-      logo={<LogoImg />}
-      headerTools={HeaderTools}
-      showNavToggle
-      isNavOpen={isNavOpen}
-      onNavToggle={isMobileView ? onNavToggleMobile : onNavToggle}
-    />
-  );
-
   const location = useLocation();
+  const history = useHistory();
 
-  const renderNavItem = (route: IAppRoute, index: number) => (
-    <NavItem key={`${route.label}-${index}`} id={`${route.label}-${index}`}>
-      <NavLink exact to={route.path} activeClassName="pf-m-current">
-        {route.label}
-        {/* Support の DLQ バッジ */}
-        {route.label === 'Support' && notifications.dlqCount > 0 && (
-          <span style={{
-            marginLeft: '8px',
-            backgroundColor: '#c9190b',
-            color: '#fff',
-            borderRadius: '10px',
-            padding: '1px 7px',
-            fontSize: '11px',
-            fontWeight: 700,
-            verticalAlign: 'middle',
-          }}>
-            {notifications.dlqCount}
-          </span>
-        )}
-      </NavLink>
-    </NavItem>
-  );
-
-  const renderNavGroup = (group: IAppRouteGroup, groupIndex: number) => (
-    <NavExpandable
-      key={`${group.label}-${groupIndex}`}
-      id={`${group.label}-${groupIndex}`}
-      title={group.label}
-      isActive={group.routes.some((route) => route.path === location.pathname)}
-    >
-      {group.routes.map((route, idx) => route.label && renderNavItem(route, idx))}
-    </NavExpandable>
-  );
-
-  const Navigation = (
-    <Nav id="nav-primary-simple" theme="dark">
-      <NavList id="nav-list-simple">
-        {routes.map(
-          (route, idx) => route.label && (!route.routes ? renderNavItem(route, idx) : renderNavGroup(route, idx))
-        )}
-      </NavList>
-    </Nav>
-  );
-
-  const Sidebar = (
-    <PageSidebar
-      theme="dark"
-      nav={Navigation}
-      isNavOpen={isMobileView ? isNavOpenMobile : isNavOpen}
-    />
-  );
-
-  const PageSkipToContent = (
-    <SkipToContent href="#primary-app-container">
-      Skip to Content
-    </SkipToContent>
+  const current = SECTIONS.find((section) =>
+    section.pages.some((page) => page.path === location.pathname)
   );
 
   return (
-    <Page
-      mainContainerId="primary-app-container"
-      header={Header}
-      sidebar={Sidebar}
-      onPageResize={onPageResize}
-      skipToContent={PageSkipToContent}
-    >
-      {children}
-    </Page>
+    <div className="ho-app">
+      <a className="ho-skip" href="#primary-app-container">
+        Skip to Content
+      </a>
+      <header className="ho-header">
+        <button type="button" className="ho-logo" onClick={() => history.push('/')}>
+          <img src={logo} alt="Quarkus Droneshop Homeoffice" />
+          <span>Quarkus Droneshop Homeoffice</span>
+        </button>
+        <nav className="ho-nav" aria-label="メインメニュー">
+          {SECTIONS.map((section) => (
+            <NavLink
+              key={section.label}
+              to={section.pages[0].path}
+              className={section === current ? 'ho-on' : ''}
+              isActive={() => section === current}
+            >
+              {section.label}
+              {section.label === '注文ボード' && notifications.dlqCount > 0 && (
+                <span className="ho-badge">{notifications.dlqCount}</span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="ho-tools app-notification-badge">
+          <Tooltip content={tooltipMsg} position="bottom">
+            <span style={{ position: 'relative', display: 'inline-flex', cursor: 'default' }}>
+              {hasAlert ? (
+                <ExclamationCircleIcon style={{ color: '#ff6b61', fontSize: '18px' }} aria-label="システム警告あり" />
+              ) : (
+                <BellIcon style={{ color: '#aab2c8', fontSize: '18px' }} aria-label="通知なし" />
+              )}
+              {hasAlert && <span className="app-notification-dot" />}
+            </span>
+          </Tooltip>
+          <span>Release {packageJson.version}</span>
+        </div>
+      </header>
+      <main id="primary-app-container" className="ho-main" tabIndex={-1}>
+        {current && current.pages.length > 1 && (
+          <nav className="ho-subnav" aria-label={`${current.label}のページ`}>
+            {current.pages.map((page) => (
+              <NavLink key={page.path} exact to={page.path} activeClassName="ho-on">
+                {page.label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
+        {children}
+      </main>
+    </div>
   );
 };
 

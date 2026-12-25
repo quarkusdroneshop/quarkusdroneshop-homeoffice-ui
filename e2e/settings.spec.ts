@@ -5,7 +5,7 @@ test.describe('Settings ページ', () => {
   const openSettings = async (page: any) => {
     await page.goto('/');
     await dismissWebpackOverlay(page);
-    await page.getByText('Settings').click();
+    await page.getByRole('link', { name: '設定', exact: true }).click();
   };
 
   test('General Settings ページが表示される', async ({ page }) => {
@@ -22,14 +22,14 @@ test.describe('Settings ページ', () => {
 
   test('ナビから General Settings に遷移できる', async ({ page }) => {
     await openSettings(page);
-    await page.getByRole('link', { name: 'General' }).click();
+    await page.getByRole('link', { name: '一般' }).click();
     await expect(page).toHaveURL('/settings/general');
     await expect(page.getByRole('heading', { name: 'General Settings' })).toBeVisible();
   });
 
   test('ナビから Profile Settings に遷移できる', async ({ page }) => {
     await openSettings(page);
-    await page.getByRole('link', { name: 'Profile' }).click();
+    await page.getByRole('link', { name: 'プロフィール' }).click();
     await expect(page).toHaveURL('/settings/profile');
     await expect(page.getByRole('heading', { name: 'Profile Settings' })).toBeVisible();
   });

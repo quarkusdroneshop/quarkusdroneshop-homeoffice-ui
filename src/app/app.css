@@ -166,3 +166,77 @@ svg tspan {
 .pf-c-page__sidebar .pf-c-nav__subnav .pf-c-nav__link { font-size: 0.88rem; padding: 8px 14px; color: #b8bbbe; }
 .pf-c-page__sidebar .pf-c-nav__section-title, .pf-c-page__sidebar .pf-c-nav__toggle { color: #b8bbbe; }
 .pf-c-page__sidebar .pf-c-nav__item.pf-m-expanded > .pf-c-nav__link { color: #fff; }
+
+/* ---- homeoffice の画風 (ショップの画面と同じ系統) ---- */
+.ho-app {
+  --ho-ink: #0f172a;
+  --ho-mute: #64748b;
+  --ho-line: #e5e7eb;
+  --ho-bg: #f4f5f8;
+  --ho-blue: #2b4fd0;
+  --pf-global--primary-color--100: #2b4fd0;
+  --pf-global--primary-color--200: #1f3aa8;
+  --pf-global--link--Color: #2b4fd0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--ho-bg);
+  color: var(--ho-ink);
+}
+.ho-skip { position: absolute; left: -9999px; }
+.ho-skip:focus { left: 8px; top: 8px; z-index: 10; background: #fff; padding: 4px 8px; }
+.ho-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px; background: #1b1f2e; color: #fff; }
+.ho-logo { display: flex; align-items: center; gap: 8px; background: none; border: 0; color: #fff; cursor: pointer; font-weight: 700; font-size: 16px; }
+.ho-nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.ho-nav a { color: #aab2c8; padding: 7px 14px; border-radius: 99px; text-decoration: none; }
+.ho-nav a.ho-on { background: #fff; color: #111827; font-weight: 700; }
+.ho-badge { margin-left: 8px; background: #c9190b; color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 11px; font-weight: 700; }
+.ho-tools { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: #aab2c8; }
+.ho-main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 8px 0 32px; }
+.ho-subnav { display: flex; gap: 8px; padding: 8px 24px 0; }
+.ho-subnav a, .ho-chip { border: 1px solid var(--ho-line); background: #fff; color: var(--ho-ink); border-radius: 99px; padding: 5px 14px; text-decoration: none; cursor: pointer; font: inherit; }
+.ho-subnav a.ho-on, .ho-chip.ho-on { border: 2px solid var(--ho-ink); font-weight: 700; }
+.ho-main .pf-c-page__main-section { background: transparent; }
+.ho-main .pf-c-card { border: 1px solid var(--ho-line); border-radius: 14px; box-shadow: none; }
+.ho-main .pf-c-card .pf-c-card { border-radius: 10px; }
+.ho-main .pf-c-button { border-radius: 10px; }
+.ho-main .pf-c-divider { display: none; }
+.ho-page { padding: 16px 24px; }
+.ho-page h1 { font-size: 24px; font-weight: 700; }
+.ho-sub { color: var(--ho-mute); margin-bottom: 16px; }
+.ho-card { background: #fff; border: 1px solid var(--ho-line); border-radius: 14px; padding: 18px; }
+.ho-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.ho-kpis small { color: var(--ho-mute); }
+.ho-kpis strong { display: block; font-size: 30px; }
+.ho-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; }
+.ho-split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+.ho-split > .ho-card:first-child { overflow-x: auto; }
+.ho-panel { position: sticky; top: 16px; }
+.ho-panel label { display: block; margin-top: 10px; }
+.ho-input { width: 100%; padding: 8px 12px; border: 1px solid var(--ho-line); border-radius: 10px; font: inherit; background: #fff; }
+.ho-big { display: block; font-size: 44px; font-weight: 800; }
+.ho-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ho-table { width: 100%; border-collapse: collapse; }
+.ho-table th { text-align: left; color: var(--ho-mute); font-weight: 500; font-size: 12px; padding: 6px 8px; }
+.ho-table td { padding: 10px 8px; border-top: 1px solid var(--ho-line); }
+.ho-table tr.ho-on, .ho-table tbody tr:hover { background: #eef2ff; }
+.ho-rowbutton { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; font-weight: 700; color: inherit; }
+.ho-table small { display: block; color: var(--ho-mute); font-weight: 400; }
+.ho-bar { display: block; width: 120px; height: 8px; border-radius: 9px; background: var(--ho-line); overflow: hidden; }
+.ho-bar i { display: block; height: 100%; background: currentColor; }
+.ho-tag { font-size: 12px; font-weight: 700; border: 1px solid currentColor; border-radius: 99px; padding: 2px 10px; white-space: nowrap; }
+.ho-ok { color: #15803d; }
+.ho-low { color: #b45309; }
+.ho-out { color: #c9190b; }
+.ho-steps { display: flex; gap: 4px; margin-top: 8px; }
+.ho-steps i { flex: 1; height: 6px; border-radius: 9px; background: var(--ho-line); }
+.ho-steps i.ho-done { background: var(--ho-blue); }
+@media (max-width: 860px) {
+  .ho-cols, .ho-split { grid-template-columns: minmax(0, 1fr); }
+  .ho-panel { position: static; order: -1; }
+  .ho-bar { width: 60px; }
+}
+.ho-main .pf-c-page__main-section { padding: 12px 24px; }
+.ho-main .ocp-page-header, .ho-main .pf-c-page__main-section.pf-m-light { background: transparent; }
+.ho-main h1 { font-size: 24px; font-weight: 700; }
+.ho-main .pf-c-select { background: #fff; }

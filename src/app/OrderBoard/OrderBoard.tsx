@@ -110,9 +110,9 @@ function persistMeta(meta: Map<string, OrderMeta>) {
 }
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
-  IN_QUEUE:    'In Queue',
-  IN_PROGRESS: 'In Progress',
-  FULFILLED:   'Order Up',
+  IN_QUEUE:    '受付',
+  IN_PROGRESS: '製造中',
+  FULFILLED:   '完了',
 };
 
 const STATUS_COLORS: Record<OrderStatus, 'blue' | 'orange' | 'green'> = {
@@ -317,9 +317,9 @@ export class OrderBoard extends React.Component<{}, State> {
           <Flex alignItems={{ default: 'alignItemsCenter' }}>
             <FlexItem>
               <TextContent>
-                <Text component="h1">Real-Time Order Board</Text>
+                <Text component="h1">注文ボード</Text>
                 <Text component="p">
-                  Live order progress — polling every 3s (last {MAX_ORDERS} orders)
+                  進行中の注文を自動で更新します (直近 {MAX_ORDERS} 件)
                 </Text>
               </TextContent>
             </FlexItem>
@@ -392,6 +392,13 @@ export class OrderBoard extends React.Component<{}, State> {
                                     <small>By: {order.madeBy}</small>
                                   </FlexItem>
                                 )}
+                                <FlexItem>
+                                  <span className="ho-steps" aria-label={STATUS_LABELS[col]}>
+                                    {COLUMNS.map((step, i) => (
+                                      <i key={step} className={i <= COLUMNS.indexOf(col) ? 'ho-done' : ''} />
+                                    ))}
+                                  </span>
+                                </FlexItem>
                                 <FlexItem>
                                   <small style={{ color: 'var(--pf-global--Color--200)' }}>
                                     {elapsedLabel(order.updatedAt ?? order.createdAt)}

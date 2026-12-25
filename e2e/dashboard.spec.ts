@@ -8,13 +8,13 @@ test.describe('Dashboard ページ', () => {
   });
 
   test('Dashboard 見出しが表示される', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ダッシュボード', exact: true })).toBeVisible();
   });
 
   test('Key Metrics ラベルが表示される', async ({ page }) => {
     await expect(page.getByText('OrderUp', { exact: true })).toBeVisible();
     await expect(page.getByText('Sales', { exact: true })).toBeVisible();
-    await expect(page.getByText('Inventory', { exact: true })).toBeVisible();
+    await expect(page.getByText('在庫切れのパーツ')).toBeVisible();
   });
 
   test('Average OrderUp Time のカードが表示される', async ({ page }) => {

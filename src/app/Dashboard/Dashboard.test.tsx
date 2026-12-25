@@ -9,7 +9,7 @@ jest.mock('./ItemSalesTrendsChart', () => ({ ItemSalesTrendsChart: () => <div da
 jest.mock('./StoreSalesChart', () => ({ StoreSalesChart: () => <div data-testid="store-sales-chart" /> }));
 jest.mock('./AverageOrderTimeChart', () => ({ AverageOrderTimeChart: () => <div data-testid="avg-order-time-chart" /> }));
 jest.mock('./MockerSwitch', () => ({ MockerSwitch: () => <div data-testid="mocker-switch" /> }));
-jest.mock('./InventoryAlert', () => ({ InventoryAlert: () => <div data-testid="inventory-alert" /> }));
+jest.mock('./Overview', () => ({ Overview: () => <div data-testid="overview" /> }));
 
 import { Dashboard } from './Dashboard';
 
@@ -25,9 +25,9 @@ const renderDashboard = () =>
   );
 
 describe('Dashboard コンポーネント', () => {
-  test('Dashboard 見出しが表示される', () => {
+  test('見出しが表示される', () => {
     renderDashboard();
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    expect(screen.getByText('ダッシュボード')).toBeInTheDocument();
   });
 
   test('表示切替ラベルが表示される', () => {
@@ -63,8 +63,8 @@ describe('Dashboard コンポーネント', () => {
     expect(screen.queryByTestId('item-sales-chart')).not.toBeInTheDocument();
   });
 
-  test('在庫アラートコンポーネントが表示される（Inventory ON 時）', () => {
+  test('数値と要対応が表示される（Inventory ON 時）', () => {
     renderDashboard();
-    expect(screen.getByTestId('inventory-alert')).toBeInTheDocument();
+    expect(screen.getByTestId('overview')).toBeInTheDocument();
   });
 });

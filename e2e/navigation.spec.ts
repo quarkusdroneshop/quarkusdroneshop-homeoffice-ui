@@ -16,45 +16,33 @@ test.describe('ナビゲーション', () => {
   });
 
   test('ナビゲーションメニューが全て表示される', async ({ page }) => {
-    await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'System Components' })).toBeVisible();
-    // Order / Inventory / Settings はグループ。Support はグループの中にある
-    await expect(page.getByText('Order', { exact: true })).toBeVisible();
-    await expect(page.getByText('Inventory', { exact: true })).toBeVisible();
-    await expect(page.getByText('Settings', { exact: true })).toBeVisible();
+    for (const name of ['ダッシュボード', '在庫管理', '注文ボード', 'システム', '設定']) {
+      await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+    }
   });
 
-  test('Dashboard リンクをクリックすると "/" に遷移する', async ({ page }) => {
-    await page.getByRole('link', { name: 'Dashboard' }).click();
+  test('ダッシュボードのリンクで "/" に遷移する', async ({ page }) => {
+    await page.getByRole('link', { name: 'ダッシュボード', exact: true }).click();
     await expect(page).toHaveURL('/');
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ダッシュボード' })).toBeVisible();
   });
 
-  test('System Components リンクをクリックすると遷移する', async ({ page }) => {
-    await page.getByRole('link', { name: 'System Components' }).click();
+  test('システムのリンクで遷移する', async ({ page }) => {
+    await page.getByRole('link', { name: 'システム', exact: true }).click();
     await expect(page).toHaveURL('/systemcomponents');
     await expect(page.getByText('Home Office')).toBeVisible();
   });
 
-  test('Support リンクをクリックすると遷移する', async ({ page }) => {
-    await page.getByText('Order', { exact: true }).click();
-    await page.getByRole('link', { name: 'Support' }).click();
+  test('失敗した注文は注文ボードから開く', async ({ page }) => {
+    await page.getByRole('link', { name: '注文ボード' }).click();
+    await page.getByRole('link', { name: '失敗した注文' }).click();
     await expect(page).toHaveURL('/support');
   });
 
-  test('Settings > General に遷移する', async ({ page }) => {
-    // Settings グループを展開
-    const settingsGroup = page.getByText('Settings');
-    await settingsGroup.click();
-    await page.getByRole('link', { name: 'General' }).click();
-    await expect(page).toHaveURL('/settings/general');
+  test('設定の一般とプロフィールに遷移する', async ({ page }) => {
+    await page.getByRole('link', { name: '設定', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'General Settings' })).toBeVisible();
-  });
-
-  test('Settings > Profile に遷移する', async ({ page }) => {
-    const settingsGroup = page.getByText('Settings');
-    await settingsGroup.click();
-    await page.getByRole('link', { name: 'Profile' }).click();
+    await page.getByRole('link', { name: 'プロフィール' }).click();
     await expect(page).toHaveURL('/settings/profile');
     await expect(page.getByRole('heading', { name: 'Profile Settings' })).toBeVisible();
   });
@@ -64,15 +52,6 @@ test.describe('ナビゲーション', () => {
     await dismissWebpackOverlay(page);
     await expect(page.getByText('404 Page not found')).toBeVisible();
     await expect(page.getByRole('button', { name: /take me home/i })).toBeVisible();
-  });
-
-  test('nav-toggle ボタンでサイドバーが折りたたまれる', async ({ page }) => {
-    const toggle = page.locator('#nav-toggle');
-    await expect(toggle).toBeVisible();
-    await toggle.click();
-    // サイドバーが collapsed になること
-    const sidebar = page.locator('#page-sidebar');
-    await expect(sidebar).toHaveClass(/pf-m-collapsed/);
   });
 
   test('バージョン番号がヘッダーに表示される', async ({ page }) => {

@@ -21,16 +21,16 @@ describe('OrderBoard コンポーネント', () => {
   test('ページタイトルが表示される', async () => {
     await act(async () => { renderOrderBoard(); });
     await waitFor(() => {
-      expect(screen.getByText('Real-Time Order Board')).toBeInTheDocument();
+      expect(screen.getByText('注文ボード')).toBeInTheDocument();
     });
   });
 
   test('3 列（In Queue・In Progress・Order Up）が表示される', async () => {
     await act(async () => { renderOrderBoard(); });
     await waitFor(() => {
-      expect(screen.getByText('In Queue')).toBeInTheDocument();
-      expect(screen.getByText('In Progress')).toBeInTheDocument();
-      expect(screen.getByText('Order Up')).toBeInTheDocument();
+      expect(screen.getByText('受付')).toBeInTheDocument();
+      expect(screen.getByText('製造中')).toBeInTheDocument();
+      expect(screen.getByText('完了')).toBeInTheDocument();
     });
   });
 

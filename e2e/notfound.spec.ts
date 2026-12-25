@@ -25,10 +25,10 @@ test.describe('404 Not Found ページ', () => {
     await page.getByRole('button', { name: /take me home/i }).click();
     await dismissWebpackOverlay(page);
     await expect(page).toHaveURL('/');
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ダッシュボード', exact: true })).toBeVisible();
   });
 
   test('ナビゲーションサイドバーは 404 ページでも表示される', async ({ page }) => {
-    await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'ダッシュボード', exact: true })).toBeVisible();
   });
 });

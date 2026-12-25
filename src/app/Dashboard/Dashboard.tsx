@@ -25,7 +25,7 @@ import { ItemSalesTrendsChart } from './ItemSalesTrendsChart';
 import { StoreSalesChart } from './StoreSalesChart';
 import { AverageOrderTimeChart } from './AverageOrderTimeChart';
 import { MockerSwitch } from './MockerSwitch';
-import { InventoryAlert } from './InventoryAlert';
+import { Overview } from './Overview';
 import { SettingsContext, VisibleSections } from '../utils/SettingsContext';
 
 export class Dashboard extends React.Component {
@@ -60,7 +60,7 @@ export class Dashboard extends React.Component {
           <Level hasGutter>
             <LevelItem>
               <TextContent>
-                <Text component="h1">Dashboard</Text>
+                <Text component="h1">ダッシュボード</Text>
               </TextContent>
             </LevelItem>
 
@@ -79,14 +79,8 @@ export class Dashboard extends React.Component {
 
         <Divider component="div" />
 
-        {/* 在庫枯渇アラート */}
-        {visibleSections.inventory && (
-          <PageSection variant={PageSectionVariants.default} padding={{ default: 'noPadding' }}>
-            <div style={{ padding: '16px 24px 0' }}>
-              <InventoryAlert />
-            </div>
-          </PageSection>
-        )}
+        {/* 数値と要対応 */}
+        {visibleSections.inventory && <Overview />}
 
         {/* 注文時間・売上チャート */}
         {visibleSections.orderUp && (
