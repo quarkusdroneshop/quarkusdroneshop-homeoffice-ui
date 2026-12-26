@@ -10,6 +10,7 @@ import { InventoryManagement } from '@app/InventoryManagement/InventoryManagemen
 import { GeneralSettings } from '@app/Settings/General/GeneralSettings';
 import { ProfileSettings } from '@app/Settings/Profile/ProfileSettings';
 import { ClusterSettings } from '@app/Settings/Cluster/ClusterSettings';
+import { DeliveryPerformance } from '@app/DeliveryPerformance/DeliveryPerformance';
 import { NotFound } from '@app/NotFound/NotFound';
 import { useDocumentTitle } from '@app/utils/useDocumentTitle';
 import { LastLocationProvider, useLastLocation } from 'react-router-last-location';
@@ -94,6 +95,18 @@ const routes: AppRouteConfig[] = [
         label: 'Support',
         path: '/support',
         title: 'Quarkus Droneshop | Support Page',
+      },
+    ],
+  },
+  {
+    label: 'Production',
+    routes: [
+      {
+        component: DeliveryPerformance,
+        exact: true,
+        label: '納期遵守',
+        path: '/delivery',
+        title: 'Quarkus Droneshop | 納期遵守',
       },
     ],
   },
