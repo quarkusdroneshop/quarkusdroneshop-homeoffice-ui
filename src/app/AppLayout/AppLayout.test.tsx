@@ -34,9 +34,9 @@ describe('AppLayout コンポーネント', () => {
     expect(screen.getByText(`Release ${pkg.version}`)).toBeInTheDocument();
   });
 
-  test('主なメニューが5つ表示される', () => {
+  test('主なメニューが6つ表示される', () => {
     renderLayout();
-    ['ダッシュボード', '在庫管理', '注文ボード', 'システム', '設定'].forEach((name) =>
+    ['ダッシュボード', '在庫管理', '注文ボード', '納期遵守', 'システム', '設定'].forEach((name) =>
       expect(screen.getByRole('link', { name })).toBeInTheDocument()
     );
   });

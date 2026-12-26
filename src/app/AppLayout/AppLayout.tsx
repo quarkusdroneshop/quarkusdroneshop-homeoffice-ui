@@ -39,6 +39,7 @@ const SECTIONS = [
       { label: '失敗した注文', path: '/support' },
     ],
   },
+  { label: '納期遵守', pages: [{ label: '納期遵守', path: '/delivery' }] },
   { label: 'システム', pages: [{ label: 'システム', path: '/systemcomponents' }] },
   {
     label: '設定',
