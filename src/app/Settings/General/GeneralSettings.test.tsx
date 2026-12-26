@@ -25,7 +25,7 @@ describe('GeneralSettings コンポーネント', () => {
 
   test('在庫アラート閾値スライダーが表示される', () => {
     renderPage();
-    expect(screen.getByText(/Inventory Alert Threshold/)).toBeInTheDocument();
+    expect(screen.getByText(/残りわずかと表示する残数/)).toBeInTheDocument();
   });
 
   test('保存ボタンが表示される', () => {

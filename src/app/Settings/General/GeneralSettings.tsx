@@ -164,9 +164,9 @@ class GeneralSettingsPage extends React.Component<{}, State> {
                 </FormGroup>
 
                 <FormGroup
-                  label={`Inventory Alert Threshold: ${alertThreshold} %`}
+                  label={`残りわずかと表示する残数: ${alertThreshold} 個`}
                   fieldId="alert-threshold"
-                  helperText="An alert is shown on the Dashboard when inventory drops below this percentage (1–50 %)"
+                  helperText="残数がこの数以下の部品と機材を「残りわずか」と表示します (1〜50 個)"
                 >
                   <Slider
                     id="alert-threshold"
