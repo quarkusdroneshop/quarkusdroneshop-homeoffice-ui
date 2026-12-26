@@ -40,19 +40,19 @@ describe('Support コンポーネント', () => {
     });
   });
 
-  test('失敗注文があるとき、注文と Retry ボタンが表示される', async () => {
+  test('失敗注文があるとき、注文が表示され、Retry ボタンはない', async () => {
     (mockClient.query as jest.Mock).mockResolvedValue({
       data: {
         failedOrders: [{
           orderId: 'ORD-E01', name: 'taro', item: 'QDC_A101',
-          failureReason: 'OUT_OF_STOCK', failedAt: '2026-12-19T00:00:00Z', retryCount: 0,
+          failureReason: 'OUT_OF_STOCK', failedAt: '2026-12-19T00:00:00Z',
         }],
       },
     });
     await act(async () => { renderSupport(); });
     await waitFor(() => {
       expect(screen.getByText('ORD-E01')).toBeInTheDocument();
-      expect(screen.getAllByText('Retry').length).toBeGreaterThan(0);
+      expect(screen.queryByText('Retry')).not.toBeInTheDocument();
     });
   });
 

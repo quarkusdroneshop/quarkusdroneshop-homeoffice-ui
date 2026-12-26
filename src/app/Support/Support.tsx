@@ -33,16 +33,6 @@ const GET_FAILED_ORDERS = gql`
       item
       failureReason
       failedAt
-      retryCount
-    }
-  }
-`;
-
-const RETRY_ORDER = gql`
-  mutation RetryOrder($orderId: String!) {
-    retryOrder(orderId: $orderId) {
-      success
-      message
     }
   }
 `;
@@ -53,7 +43,6 @@ interface FailedOrder {
   item: string;
   failureReason: string;
   failedAt: string;
-  retryCount: number;
 }
 
 export interface ISupportProps {
@@ -63,8 +52,6 @@ export interface ISupportProps {
 type State = {
   orders: FailedOrder[];
   loading: boolean;
-  retrying: Set<string>;
-  successMsg: string | null;
   errorMsg: string | null;
 };
 
@@ -88,9 +75,8 @@ function reasonLabel(code: string): string {
 class SupportPage extends React.Component<ISupportProps, State> {
   constructor(props: ISupportProps) {
     super(props);
-    this.state = { orders: [], loading: true, retrying: new Set(), successMsg: null, errorMsg: null };
+    this.state = { orders: [], loading: true, errorMsg: null };
     this.loadData = this.loadData.bind(this);
-    this.retryOrder = this.retryOrder.bind(this);
   }
 
   intervalId: ReturnType<typeof setInterval> | undefined = undefined;
@@ -122,33 +108,8 @@ class SupportPage extends React.Component<ISupportProps, State> {
       });
   }
 
-  retryOrder(orderId: string) {
-    this.setState(prev => ({ retrying: new Set([...Array.from(prev.retrying), orderId]) }));
-    client
-      .mutate({ mutation: RETRY_ORDER, variables: { orderId } })
-      .then(res => {
-        const result = res?.data?.retryOrder;
-        this.setState(prev => {
-          const retrying = new Set(prev.retrying);
-          retrying.delete(orderId);
-          return {
-            retrying,
-            successMsg: result?.message ?? `Retry submitted for order ${orderId}`,
-            orders: prev.orders.filter(o => o.orderId !== orderId),
-          };
-        });
-      })
-      .catch(() => {
-        this.setState(prev => {
-          const retrying = new Set(prev.retrying);
-          retrying.delete(orderId);
-          return { retrying, errorMsg: `Failed to retry order ${orderId}` };
-        });
-      });
-  }
-
   render() {
-    const { orders, loading, retrying, successMsg, errorMsg } = this.state;
+    const { orders, loading, errorMsg } = this.state;
 
     return (
       <React.Fragment>
@@ -162,14 +123,6 @@ class SupportPage extends React.Component<ISupportProps, State> {
         <Divider component="div" />
 
         <PageSection variant={PageSectionVariants.default}>
-          {successMsg && (
-            <Alert
-              variant="success"
-              title={successMsg}
-              actionClose={<AlertActionCloseButton onClose={() => this.setState({ successMsg: null })} />}
-              style={{ marginBottom: '16px' }}
-            />
-          )}
           {errorMsg && (
             <Alert
               variant="danger"
@@ -244,19 +197,8 @@ class SupportPage extends React.Component<ISupportProps, State> {
                           <br />
                           <Badge>{reasonLabel(order.failureReason)}</Badge>
                           <small style={{ marginLeft: '8px', color: 'var(--pf-global--Color--200)' }}>
-                            {formatTime(order.failedAt)} / Retries: {order.retryCount}
+                            {formatTime(order.failedAt)}
                           </small>
-                        </FlexItem>
-                        <FlexItem>
-                          <Button
-                            variant="primary"
-                            isSmall
-                            isLoading={retrying.has(order.orderId)}
-                            isDisabled={retrying.has(order.orderId)}
-                            onClick={() => this.retryOrder(order.orderId)}
-                          >
-                            Retry
-                          </Button>
                         </FlexItem>
                       </Flex>
                     </CardBody>
