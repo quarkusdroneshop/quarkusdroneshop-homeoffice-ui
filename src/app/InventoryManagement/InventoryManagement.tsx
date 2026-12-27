@@ -3,7 +3,8 @@ import { Alert, Button, Spinner } from '@patternfly/react-core';
 import client from 'src/apolloclient';
 import { SettingsContext } from '../utils/SettingsContext';
 import {
-  GET_STOCK, RESTOCK_ITEM, RESTOCK_PART, STATUS_LABEL, Kind, StockRow, statusOf, toRows,
+  GET_RESTOCK_ORDERS, GET_STOCK, ORDER_LABEL, REQUEST_RESTOCK, STATUS_LABEL,
+  Kind, RestockOrder, StockRow, statusOf, toRows,
 } from './stock';
 import { StockImage } from './StockImage';
 
@@ -24,7 +25,8 @@ const InventoryManagement: React.FunctionComponent = () => {
   const [search, setSearch] = React.useState('');
   const [selected, setSelected] = React.useState<string | null>(null);
   const [quantity, setQuantity] = React.useState('');
-  const [seconds, setSeconds] = React.useState('');
+  const [note, setNote] = React.useState('');
+  const [orders, setOrders] = React.useState<RestockOrder[]>([]);
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState<Notice>(null);
 
@@ -37,6 +39,11 @@ const InventoryManagement: React.FunctionComponent = () => {
       })
       .catch((e) => setError(String(e)))
       .finally(() => setLoading(false));
+    // 依頼の状況は補助の表示。取れなくても在庫は出す
+    client
+      .query({ query: GET_RESTOCK_ORDERS, fetchPolicy: 'no-cache' })
+      .then((res: any) => setOrders(res?.data?.restockOrders ?? []))
+      .catch(() => setOrders([]));
   }, []);
 
   React.useEffect(() => {
@@ -59,37 +66,37 @@ const InventoryManagement: React.FunctionComponent = () => {
   const currentId = current?.id;
   React.useEffect(() => {
     setQuantity('');
-    setSeconds('');
+    setNote('');
   }, [currentId]);
 
-  const update = (row: StockRow, newQuantity: number, newSeconds?: number) => {
-    const invalid = (n: number) => !Number.isInteger(n) || n < 0;
-    if (invalid(newQuantity) || (newSeconds !== undefined && invalid(newSeconds))) {
-      setNotice({ variant: 'danger', message: '数量と秒数には0以上の整数を入力してください' });
+  const request = (row: StockRow, wanted: number) => {
+    if (!Number.isInteger(wanted) || wanted < 1) {
+      setNotice({ variant: 'danger', message: '数量には1以上の整数を入力してください' });
       return;
     }
     setBusy(true);
-    // 残数が変わると並び順が変わるので、操作した品目を選んだままにする
     setSelected(row.id);
     setNotice(null);
-    const request: Promise<any> = row.kind === 'part'
-      ? client.mutate({
-        mutation: RESTOCK_PART,
-        variables: { partId: row.id, quantity: newQuantity, restockSeconds: newSeconds },
+    client
+      .mutate({
+        mutation: REQUEST_RESTOCK,
+        variables: { kind: row.kind === 'part' ? 'PART' : 'ITEM', itemId: row.id, quantity: wanted, note },
       })
-      : client.mutate({ mutation: RESTOCK_ITEM, variables: { item: row.id, quantity: newQuantity } });
-    request
       .then((res: any) => {
-        const result = res?.data?.restockPart ?? res?.data?.restockInventoryItem;
+        const result = res?.data?.requestRestock;
         setNotice(result?.success
           ? { variant: 'success', message: result.message }
-          : { variant: 'danger', message: result?.message ?? '更新に失敗しました' });
+          : { variant: 'danger', message: result?.message ?? '依頼に失敗しました' });
         setQuantity('');
+        setNote('');
         load();
       })
       .catch((e) => setNotice({ variant: 'danger', message: String(e) }))
       .finally(() => setBusy(false));
   };
+
+  const pending = (id: string) => orders.some((o) => o.itemId === id && o.state === 'PENDING');
+  const nameOf = (id: string) => rows.find((r) => r.id === id)?.name ?? id;
 
   const chip = (label: string, on: boolean, onClick: () => void) => (
     <button type="button" key={label} className={`ho-chip${on ? ' ho-on' : ''}`} aria-pressed={on} onClick={onClick}>
@@ -105,7 +112,7 @@ const InventoryManagement: React.FunctionComponent = () => {
   return (
     <div className="ho-page">
       <h1>在庫管理</h1>
-      <p className="ho-sub">残りの少ないものから並びます。品目を選ぶと補充できます</p>
+      <p className="ho-sub">残りの少ないものから並びます。品目を選ぶと、生産管理に補充を依頼できます</p>
       {error && <Alert variant="danger" isInline title={`在庫を取得できません: ${error}`} />}
       {notice && <Alert variant={notice.variant} isInline title={notice.message} />}
       <div className="ho-chips">
@@ -145,7 +152,10 @@ const InventoryManagement: React.FunctionComponent = () => {
                       <td>
                         <span className={`ho-bar ho-${status}`}><i style={{ width: `${(row.quantity / max) * 100}%` }} /></span>
                       </td>
-                      <td><span className={`ho-tag ho-${status}`}>{STATUS_LABEL[status]}</span></td>
+                      <td>
+                        <span className={`ho-tag ho-${status}`}>{STATUS_LABEL[status]}</span>
+                        {pending(row.id) && <small>依頼中</small>}
+                      </td>
                       <td>{row.restockSeconds !== undefined ? `${row.restockSeconds}秒` : '—'}</td>
                     </tr>
                   );
@@ -164,28 +174,41 @@ const InventoryManagement: React.FunctionComponent = () => {
               <span className="ho-big">{current.quantity}</span>
               <span className="ho-sub">現在の残数</span>
               <label>
-                補充後の残数
-                <input className="ho-input" type="number" min={0} value={quantity}
+                補充後の残数 (希望)
+                <input className="ho-input" type="number" min={1} value={quantity}
                   onChange={(e) => setQuantity(e.target.value)} />
               </label>
-              {current.kind === 'part' && (
-                <label>
-                  補充にかかる秒数 (空欄は変更しない)
-                  <input className="ho-input" type="number" min={0} value={seconds}
-                    placeholder={String(current.restockSeconds)} onChange={(e) => setSeconds(e.target.value)} />
-                </label>
-              )}
+              <label>
+                生産管理へのメモ (任意)
+                <input className="ho-input" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+              </label>
+              {pending(current.id) && <span className="ho-sub">承認待ちの依頼があります</span>}
               <div className="ho-chips" style={{ marginTop: 14 }}>
-                <Button isDisabled={busy || quantity === ''} onClick={() =>
-                  update(current, Number(quantity), seconds === '' ? undefined : Number(seconds))}>
-                  補充する
-                </Button>
-                <Button variant="secondary" isDisabled={busy || current.quantity === 0} onClick={() => update(current, 0)}>
-                  在庫切れにする
+                <Button isDisabled={busy || quantity === ''} onClick={() => request(current, Number(quantity))}>
+                  補充を依頼
                 </Button>
               </div>
             </aside>
           )}
+        </div>
+      )}
+      {orders.length > 0 && (
+        <div className="ho-card" style={{ marginTop: 16 }}>
+          <h2>補充の依頼</h2>
+          <table className="ho-table" aria-label="補充の依頼">
+            <thead><tr><th>依頼日時</th><th>品目</th><th>残数の希望・承認</th><th>メモ</th><th>状況</th></tr></thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.requestId}>
+                  <td>{new Date(o.requestedAt).toLocaleString('ja-JP')}</td>
+                  <td>{nameOf(o.itemId)}</td>
+                  <td>{o.quantity}</td>
+                  <td>{o.note ?? ''}</td>
+                  <td>{ORDER_LABEL[o.state]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

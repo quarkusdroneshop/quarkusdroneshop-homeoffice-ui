@@ -18,7 +18,7 @@ const data = {
 
 beforeEach(() => {
   mockQuery.mockReset().mockResolvedValue({ data });
-  mockMutate.mockReset().mockResolvedValue({ data: { restockPart: { success: true, message: '更新しました' } } });
+  mockMutate.mockReset().mockResolvedValue({ data: { requestRestock: { success: true, message: '依頼しました' } } });
 });
 
 describe('InventoryManagement', () => {
@@ -33,21 +33,36 @@ describe('InventoryManagement', () => {
     expect(screen.queryByText('MOTOR_STD')).not.toBeInTheDocument();
   });
 
-  test('選んだパーツを補充する', async () => {
+  test('選んだパーツの補充を生産管理に依頼する', async () => {
     render(<InventoryManagement />);
-    const input = await screen.findByLabelText('補充後の残数');
+    const input = await screen.findByLabelText('補充後の残数 (希望)');
     fireEvent.change(input, { target: { value: '999' } });
-    fireEvent.click(screen.getByRole('button', { name: '補充する' }));
-    await screen.findByText('更新しました');
-    expect(mockMutate.mock.calls[0][0].variables).toEqual({ partId: 'CAMERA_4K', quantity: 999 });
+    fireEvent.click(screen.getByRole('button', { name: '補充を依頼' }));
+    await screen.findByText('依頼しました');
+    expect(mockMutate.mock.calls[0][0].variables)
+      .toEqual({ kind: 'PART', itemId: 'CAMERA_4K', quantity: 999, note: '' });
+    expect(screen.queryByRole('button', { name: '在庫切れにする' })).not.toBeInTheDocument();
   });
 
-  test('負の数は送らない', async () => {
+  test('1 未満の数は依頼しない', async () => {
     render(<InventoryManagement />);
-    fireEvent.change(await screen.findByLabelText('補充後の残数'), { target: { value: '-1' } });
-    fireEvent.click(screen.getByRole('button', { name: '補充する' }));
-    expect(screen.getByText('数量と秒数には0以上の整数を入力してください')).toBeInTheDocument();
+    fireEvent.change(await screen.findByLabelText('補充後の残数 (希望)'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: '補充を依頼' }));
+    expect(screen.getByText('数量には1以上の整数を入力してください')).toBeInTheDocument();
     expect(mockMutate).not.toHaveBeenCalled();
+  });
+
+  test('依頼の状況を表示する', async () => {
+    mockQuery.mockResolvedValue({
+      data: {
+        ...data,
+        restockOrders: [{ requestId: 'r1', itemId: 'CAMERA_4K', quantity: 50, state: 'PENDING',
+          requestedAt: '2026-12-27T01:00:00Z' }],
+      },
+    });
+    render(<InventoryManagement />);
+    expect(await screen.findByText('承認待ち')).toBeInTheDocument();
+    expect(screen.getByText('依頼中')).toBeInTheDocument();
   });
 
   test('取得に失敗したら理由を表示する', async () => {

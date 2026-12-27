@@ -14,23 +14,40 @@ export const GET_STOCK = gql`
   }
 `;
 
-export const RESTOCK_PART = gql`
-  mutation RestockPart($partId: String!, $quantity: Int!, $restockSeconds: Int) {
-    restockPart(partId: $partId, quantity: $quantity, restockSeconds: $restockSeconds) {
+export const GET_RESTOCK_ORDERS = gql`
+  query RestockOrders {
+    restockOrders {
+      requestId
+      itemId
+      quantity
+      note
+      state
+      requestedAt
+    }
+  }
+`;
+
+export const REQUEST_RESTOCK = gql`
+  mutation RequestRestock($kind: String!, $itemId: String!, $quantity: Int!, $note: String) {
+    requestRestock(kind: $kind, itemId: $itemId, quantity: $quantity, note: $note) {
       success
       message
     }
   }
 `;
 
-export const RESTOCK_ITEM = gql`
-  mutation RestockInventoryItem($item: String!, $quantity: Int!) {
-    restockInventoryItem(item: $item, quantity: $quantity) {
-      success
-      message
-    }
-  }
-`;
+export interface RestockOrder {
+  requestId: string;
+  itemId: string;
+  quantity: number;
+  note?: string;
+  state: 'PENDING' | 'APPROVED' | 'REJECTED';
+  requestedAt: string;
+}
+
+export const ORDER_LABEL: Record<RestockOrder['state'], string> = {
+  PENDING: '承認待ち', APPROVED: '承認', REJECTED: '却下',
+};
 
 export type Kind = 'part' | 'item';
 
