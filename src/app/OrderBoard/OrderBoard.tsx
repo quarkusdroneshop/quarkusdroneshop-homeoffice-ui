@@ -38,6 +38,7 @@ const GET_ORDER_STAGES = gql`
     orderStages {
       orderId
       stage
+      finishedAt
     }
   }
 `;
@@ -71,12 +72,22 @@ interface LiveOrder {
 type State = {
   orders: LiveOrder[];
   stages: Record<string, Stage>;
+  finishedAt: Record<string, string>;
   error: string | null;
   selectedSite: SiteKey;
   isSiteSelectOpen: boolean;
 };
 
 const MAX_ORDERS = 50;
+/** 完了 (またはキャンセル) した注文を、一覧に残す時間 */
+const FINISHED_VISIBLE_MS = 30000;
+
+/** 完了の時刻は追跡の記録を使い、無ければ、注文の更新時刻にする。どちらも無ければ、残す。 */
+export function isExpired(stage: Stage, finishedAt: string | undefined, now: number): boolean {
+  if (stage !== "DONE" && stage !== "CANCELLED") return false;
+  if (!finishedAt) return false;
+  return now - new Date(finishedAt).getTime() > FINISHED_VISIBLE_MS;
+}
 
 /** 追跡がある注文は、その段階。無い注文は、本社が知っている状態 (受付、製造、完了) にする。 */
 export function stageOf(status: OrderStatus, tracked?: Stage): Stage {
@@ -173,6 +184,7 @@ export class OrderBoard extends React.Component<{}, State> {
     this.state = {
       orders: [],
       stages: {},
+      finishedAt: {},
       error: null,
       selectedSite: "ALL",
       isSiteSelectOpen: false,
@@ -209,27 +221,32 @@ export class OrderBoard extends React.Component<{}, State> {
       .query({ query: GET_ORDER_STAGES, fetchPolicy: "no-cache" })
       .then((res) => {
         const stages: Record<string, Stage> = {};
-        (res?.data?.orderStages ?? []).forEach((o: { orderId: string; stage: Stage }) => {
-          stages[o.orderId] = o.stage;
-        });
-        this.setState({ stages });
+        const finishedAt: Record<string, string> = {};
+        (res?.data?.orderStages ?? []).forEach(
+          (o: { orderId: string; stage: Stage; finishedAt?: string }) => {
+            stages[o.orderId] = o.stage;
+            if (o.finishedAt) finishedAt[o.orderId] = o.finishedAt;
+          },
+        );
+        this.setState({ stages, finishedAt });
       })
       .catch(() => undefined);
   }
 
   render() {
-    const { orders, stages, error, selectedSite, isSiteSelectOpen } = this.state;
+    const { orders, stages, finishedAt, error, selectedSite, isSiteSelectOpen } = this.state;
     const domains: SiteDomains = this.context?.settings?.clusterDomains ?? {};
     const SITE_OPTIONS = siteOptions(domains);
     const rows = orders
       .filter((o) => matchesSite(o, selectedSite, domains))
-      .map((o) => ({ ...o, stage: stageOf(o.status, stages[o.orderId]) }));
+      .map((o) => ({ ...o, stage: stageOf(o.status, stages[o.orderId]) }))
+      .filter((o) => !isExpired(o.stage, finishedAt[o.orderId] ?? o.updatedAt, Date.now()));
 
     return (
       <React.Fragment>
         <PageHeader
           title="注文ボード"
-          description={`進行中の注文は自動で更新します (直近 ${MAX_ORDERS} 件)`}
+          description={`進行中の注文は自動で更新します (直近 ${MAX_ORDERS} 件)。完了した注文は 30 秒後に消えます`}
         />
         <PageSection variant={PageSectionVariants.default}>
           {error && (

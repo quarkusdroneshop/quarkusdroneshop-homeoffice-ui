@@ -3,7 +3,7 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import { ApolloProvider } from '@apollo/react-hooks';
 import mockClient from 'src/__mocks__/apolloclient';
 
-import { OrderBoard, stageOf } from './OrderBoard';
+import { OrderBoard, stageOf, isExpired } from './OrderBoard';
 
 const renderOrderBoard = () =>
   render(
@@ -54,5 +54,14 @@ describe('OrderBoard コンポーネント', () => {
       // PatternFly の Alert は role="alert" を持たないため、表示されるエラー文言で確かめる
       expect(screen.getByText(/GraphQL unavailable/)).toBeInTheDocument();
     });
+  });
+
+  test('完了して 30 秒を過ぎた注文だけを隠す', () => {
+    const now = Date.parse('2026-12-28T10:00:00Z');
+    expect(isExpired('DONE', '2026-12-28T09:59:40Z', now)).toBe(false);
+    expect(isExpired('DONE', '2026-12-28T09:59:00Z', now)).toBe(true);
+    expect(isExpired('CANCELLED', '2026-12-28T09:59:00Z', now)).toBe(true);
+    expect(isExpired('PRODUCTION', '2026-12-28T09:00:00Z', now)).toBe(false);
+    expect(isExpired('DONE', undefined, now)).toBe(false);
   });
 });
