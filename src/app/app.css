@@ -185,7 +185,7 @@ svg tspan {
 }
 .ho-skip { position: absolute; left: -9999px; }
 .ho-skip:focus { left: 8px; top: 8px; z-index: 10; background: #fff; padding: 4px 8px; }
-.ho-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px; background: #1b1f2e; color: #fff; }
+.ho-header { position: sticky; top: 0; z-index: 100; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px; background: #1b1f2e; color: #fff; }
 .ho-logo { display: flex; align-items: center; gap: 8px; background: none; border: 0; color: #fff; cursor: pointer; font-weight: 700; font-size: 16px; }
 .ho-nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
 .ho-nav a { color: #aab2c8; padding: 7px 14px; border-radius: 99px; text-decoration: none; }

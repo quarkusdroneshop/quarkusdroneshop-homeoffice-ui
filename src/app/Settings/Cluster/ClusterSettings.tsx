@@ -43,8 +43,10 @@ const SERVICE_LABELS: Record<string, string> = {
   QDCA10:      'QDCA10',
   QDCA10Pro:   'QDCA10Pro',
   Inventory:   'Inventory',
+  ProductionControl: 'Production Control',
   Homeoffice:  'Homeoffice',
   HomeofficUI: 'Homeoffice UI',
+  CustomerUI:  'Customer UI',
 };
 
 const ROUTE_PREFIXES: Record<string, string> = {
@@ -53,8 +55,10 @@ const ROUTE_PREFIXES: Record<string, string> = {
   QDCA10:      'qdca10-quarkusdroneshop-demo',
   QDCA10Pro:   'qdca10pro-quarkusdroneshop-demo',
   Inventory:   'inventory-quarkusdroneshop-demo',
+  ProductionControl: 'production-control-quarkusdroneshop-demo',
   Homeoffice:  'homeoffice-backend-quarkusdroneshop-demo',
   HomeofficUI: 'homeoffice-ui-quarkusdroneshop-demo',
+  CustomerUI:  'homecustomer-ui-quarkusdroneshop-demo',
 };
 
 interface State {

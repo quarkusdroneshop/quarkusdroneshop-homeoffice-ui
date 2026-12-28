@@ -131,13 +131,15 @@ interface State {
 }
 
 const REPOS: Record<string, { repo: string; label: string; desc: string; cluster: ClusterName; routePrefix: string }> = {
-  Web:         { repo: 'quarkusdroneshop/quarkusdroneshop-web',           label: 'Web',           desc: 'Order intake web frontend',                   cluster: 'b-cluster', routePrefix: 'web-quarkusdroneshop-demo' },
-  Counter:     { repo: 'quarkusdroneshop/quarkusdroneshop-counter',       label: 'Counter',       desc: 'Event coordination and order routing',         cluster: 'b-cluster', routePrefix: 'counter-quarkusdroneshop-demo' },
+  Web:         { repo: 'quarkusdroneshop/quarkusdroneshop-web',           label: 'Web',           desc: 'Order intake web frontend',                   cluster: 'a-cluster', routePrefix: 'web-quarkusdroneshop-demo' },
+  Counter:     { repo: 'quarkusdroneshop/quarkusdroneshop-counter',       label: 'Counter',       desc: 'Event coordination and order routing',         cluster: 'a-cluster', routePrefix: 'counter-quarkusdroneshop-demo' },
   QDCA10:      { repo: 'quarkusdroneshop/quarkusdroneshop-qdca10',        label: 'QDCA10',        desc: 'DroneA10 series inventory and dispatch',       cluster: 'b-cluster', routePrefix: 'qdca10-quarkusdroneshop-demo' },
   QDCA10Pro:   { repo: 'quarkusdroneshop/quarkusdroneshop-qdca10pro',     label: 'QDCA10Pro',     desc: 'DroneA10Pro series inventory and dispatch',    cluster: 'b-cluster', routePrefix: 'qdca10pro-quarkusdroneshop-demo' },
   Inventory:   { repo: 'quarkusdroneshop/quarkusdroneshop-inventory',     label: 'Inventory',     desc: 'Drone inventory management and replenishment', cluster: 'b-cluster', routePrefix: 'inventory-quarkusdroneshop-demo' },
-  Homeoffice:  { repo: 'quarkusdroneshop/quarkusdroneshop-homeoffice',    label: 'Homeoffice',    desc: 'Backend GraphQL API service',                  cluster: 'a-cluster', routePrefix: 'homeoffice-backend-quarkusdroneshop-demo' },
-  HomeofficUI: { repo: 'quarkusdroneshop/quarkusdroneshop-homeoffice-ui', label: 'Homeoffice UI', desc: 'Home office management dashboard',             cluster: 'a-cluster', routePrefix: 'homeoffice-ui-quarkusdroneshop-demo' },
+  ProductionControl: { repo: 'quarkusdroneshop/quarkusdroneshop-production-control', label: 'Production Control', desc: 'Production planning, stock allocation and restock approval', cluster: 'b-cluster', routePrefix: 'production-control-quarkusdroneshop-demo' },
+  Homeoffice:  { repo: 'quarkusdroneshop/quarkusdroneshop-homeoffice',    label: 'Homeoffice',    desc: 'Backend GraphQL API service',                  cluster: 'c-cluster', routePrefix: 'homeoffice-backend-quarkusdroneshop-demo' },
+  HomeofficUI: { repo: 'quarkusdroneshop/quarkusdroneshop-homeoffice-ui', label: 'Homeoffice UI', desc: 'Home office management dashboard',             cluster: 'c-cluster', routePrefix: 'homeoffice-ui-quarkusdroneshop-demo' },
+  CustomerUI:  { repo: 'quarkusdroneshop/quarkusdroneshop-homecustomer-ui', label: 'Customer UI', desc: 'Customer 360 dashboard', cluster: 'c-cluster', routePrefix: 'homecustomer-ui-quarkusdroneshop-demo' },
 };
 
 function relativeTime(iso: string): string {
@@ -1069,6 +1071,10 @@ export class SystemComponents extends React.Component<{}, State> {
           </div>,
           this.repoDetail('Inventory', this.inventoryDetail(inventory)))}
 
+        {this.componentRow('ProductionControl',
+          this.commitChart('ProductionControl'),
+          this.repoDetail('ProductionControl'))}
+
         {this.componentRow('Homeoffice',
           this.commitChart('Homeoffice'),
           this.repoDetail('Homeoffice',
@@ -1086,6 +1092,10 @@ export class SystemComponents extends React.Component<{}, State> {
               <Text>The dashboard is visible — service is running.</Text>
             </TextContent>
           ))}
+
+        {this.componentRow('CustomerUI',
+          this.commitChart('CustomerUI'),
+          this.repoDetail('CustomerUI'))}
       </DataList>
     );
 

@@ -51,8 +51,10 @@ export const defaultSettings: AppSettings = {
     QDCA10:      'b-cluster',
     QDCA10Pro:   'b-cluster',
     Inventory:   'b-cluster',
+    ProductionControl: 'b-cluster',
     Homeoffice:  'c-cluster',
     HomeofficUI: 'c-cluster',
+    CustomerUI:  'c-cluster',
   },
 };
 

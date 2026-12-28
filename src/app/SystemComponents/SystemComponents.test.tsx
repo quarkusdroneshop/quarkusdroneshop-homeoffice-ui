@@ -34,7 +34,7 @@ describe('SystemComponents コンポーネント', () => {
 
   test('Web / Counter / QDCA10 / QDCA10Pro / Inventory / Homeoffice の行が表示される', () => {
     render(<SystemComponents />);
-    ['Web', 'Counter', 'QDCA10', 'QDCA10Pro', 'Inventory', 'Homeoffice'].forEach(name => {
+    ['Web', 'Counter', 'QDCA10', 'QDCA10Pro', 'Inventory', 'Homeoffice', 'Production Control', 'Customer UI'].forEach(name => {
       expect(screen.getByText(name)).toBeInTheDocument();
     });
     expect(screen.getByText('Homeoffice UI')).toBeInTheDocument();
@@ -47,9 +47,9 @@ describe('SystemComponents コンポーネント', () => {
     expect(screen.getByText('Backend GraphQL API service')).toBeInTheDocument();
   });
 
-  test('Detail ボタンが、行の数だけ (7 つ) 表示される', () => {
+  test('Detail ボタンが、行の数だけ (9 つ) 表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getAllByRole('button', { name: /detail/i })).toHaveLength(7);
+    expect(screen.getAllByRole('button', { name: /detail/i })).toHaveLength(9);
   });
 
   test('ヘルスチェックに失敗しても、画面が表示される', () => {
