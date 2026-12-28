@@ -25,6 +25,7 @@ import CubeIcon from '@patternfly/react-icons/dist/js/icons/cube-icon';
 import { gql } from '@apollo/client';
 import client from 'src/apolloclient';
 import { SettingsContext } from '../utils/SettingsContext';
+import { FailedOrdersSummary } from './FailedOrdersSummary';
 
 const GET_LIVE_ORDERS = gql`
   query LiveOrders {
@@ -319,7 +320,7 @@ export class OrderBoard extends React.Component<{}, State> {
               <TextContent>
                 <Text component="h1">注文ボード</Text>
                 <Text component="p">
-                  進行中の注文を自動で更新します (直近 {MAX_ORDERS} 件)
+                  進行中の注文と失敗した注文を表示します。進行中の注文は自動で更新します (直近 {MAX_ORDERS} 件)
                 </Text>
               </TextContent>
             </FlexItem>
@@ -346,6 +347,9 @@ export class OrderBoard extends React.Component<{}, State> {
           {error && (
             <Alert variant="danger" title={error} style={{ marginBottom: '16px' }} />
           )}
+          <TextContent style={{ marginBottom: 8 }}>
+            <Text component="h2">進行中の注文</Text>
+          </TextContent>
           <Flex spaceItems={{ default: 'spaceItemsLg' }} alignItems={{ default: 'alignItemsFlexStart' }}>
             {COLUMNS.map(col => {
               const colOrders = filteredOrders.filter(o => this.displayStatus(o) === col);
@@ -416,6 +420,7 @@ export class OrderBoard extends React.Component<{}, State> {
             })}
           </Flex>
         </PageSection>
+        <FailedOrdersSummary />
       </React.Fragment>
     );
   }

@@ -1,26 +1,9 @@
 import * as React from 'react';
 import {
-  PageSection,
-  PageSectionVariants,
-  TextContent,
-  Text,
-  Divider,
-  Card,
-  CardBody,
-  CardTitle,
-  Badge,
-  Button,
-  Spinner,
-  EmptyState,
-  EmptyStateBody,
-  EmptyStateIcon,
-  Title,
-  Alert,
-  AlertActionCloseButton,
-  Flex,
-  FlexItem,
+  PageSection, PageSectionVariants, TextContent, Text, Divider, Card, CardBody, CardTitle, Badge, Button,
+  Checkbox, Spinner, EmptyState, EmptyStateBody, EmptyStateIcon, Title, Alert, AlertActionCloseButton,
+  Flex, FlexItem, Label,
 } from '@patternfly/react-core';
-import ExclamationTriangleIcon from '@patternfly/react-icons/dist/js/icons/exclamation-triangle-icon';
 import CheckCircleIcon from '@patternfly/react-icons/dist/js/icons/check-circle-icon';
 import { gql } from '@apollo/client';
 import client from 'src/apolloclient';
@@ -33,6 +16,28 @@ const GET_FAILED_ORDERS = gql`
       item
       failureReason
       failedAt
+      retryCount
+      verdict
+      status
+      note
+    }
+  }
+`;
+
+const DISCARD = gql`
+  mutation DiscardFailedOrders($orderIds: [String]) {
+    discardFailedOrders(orderIds: $orderIds) {
+      success
+      message
+    }
+  }
+`;
+
+const RESUBMIT = gql`
+  mutation ResubmitFailedOrders($orderIds: [String]) {
+    resubmitFailedOrders(orderIds: $orderIds) {
+      success
+      message
     }
   }
 `;
@@ -43,39 +48,39 @@ interface FailedOrder {
   item: string;
   failureReason: string;
   failedAt: string;
-}
-
-export interface ISupportProps {
-  sampleProp?: string;
+  retryCount: number;
+  verdict: 'COMPLETED' | 'INCOMPLETE' | 'UNKNOWN';
+  status: 'FAILED' | 'RETRIED';
+  note?: string | null;
 }
 
 type State = {
   orders: FailedOrder[];
+  selected: string[];
   loading: boolean;
+  busy: boolean;
   errorMsg: string | null;
+  message: string | null;
 };
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-US');
-}
+const VERDICTS = {
+  COMPLETED: { color: 'green', label: '製造済み', advice: '完了の記録があります。破棄をおすすめします' },
+  INCOMPLETE: { color: 'orange', label: '未完了', advice: '完了の記録がありません。再投入をおすすめします' },
+  UNKNOWN: { color: 'grey', label: '判断できない', advice: '完了の記録を読めません。確認してから操作してください' },
+} as const;
 
 function reasonLabel(code: string): string {
   const map: Record<string, string> = {
-    QUEUE_TIMEOUT:      'Stuck in Queue (30+ min)',
-    PROCESSING_TIMEOUT: 'Processing Timeout (30+ min)',
-    INVENTORY_DEPLETED: 'Inventory Depleted',
-    PAYMENT_TIMEOUT:    'Payment Timeout',
-    DRONE_MALFUNCTION:  'Drone Malfunction',
-    NETWORK_ERROR:      'Network Error',
-    UNKNOWN:            'Unknown Error',
+    QUEUE_TIMEOUT: '製造が始まらないまま 30 分以上',
+    PROCESSING_TIMEOUT: '製造中のまま 30 分以上',
   };
   return map[code] ?? code;
 }
 
-class SupportPage extends React.Component<ISupportProps, State> {
-  constructor(props: ISupportProps) {
+class SupportPage extends React.Component<{}, State> {
+  constructor(props: {}) {
     super(props);
-    this.state = { orders: [], loading: true, errorMsg: null };
+    this.state = { orders: [], selected: [], loading: true, busy: false, errorMsg: null, message: null };
     this.loadData = this.loadData.bind(this);
   }
 
@@ -83,7 +88,6 @@ class SupportPage extends React.Component<ISupportProps, State> {
 
   componentDidMount() {
     this.loadData();
-    // Kafka 経由で DB に反映される状態をリアルタイムに表示するため 5 秒ごとに再取得
     this.intervalId = setInterval(() => this.loadData(true), 5000);
   }
 
@@ -97,26 +101,55 @@ class SupportPage extends React.Component<ISupportProps, State> {
       .query({ query: GET_FAILED_ORDERS, fetchPolicy: 'no-cache' })
       .then(res => {
         const orders: FailedOrder[] = res?.data?.failedOrders ?? [];
-        this.setState({ orders, loading: false });
+        // 一覧から消えた注文や、依頼中になった注文は、選択から外す
+        const open = orders.filter(o => o.status === 'FAILED').map(o => o.orderId);
+        this.setState(prev => ({ orders, loading: false, selected: prev.selected.filter(id => open.includes(id)) }));
       })
-      .catch((err) => {
+      .catch(err => {
         console.error('FailedOrders GraphQL error:', err);
-        this.setState({
-          loading: false,
-          errorMsg: 'Failed to connect to backend. Please wait and click Refresh.',
-        });
+        this.setState({ loading: false, errorMsg: 'バックエンドに接続できません。少し待ってから「更新」を押してください。' });
       });
   }
 
+  toggle(orderId: string, checked: boolean) {
+    this.setState(prev => ({
+      selected: checked ? [...prev.selected, orderId] : prev.selected.filter(id => id !== orderId),
+    }));
+  }
+
+  run(action: 'discard' | 'resubmit') {
+    const { selected, orders } = this.state;
+    const completed = orders.filter(o => selected.includes(o.orderId) && o.verdict === 'COMPLETED').length;
+    const question = action === 'discard'
+      ? `${selected.length} 件を破棄します。元に戻せません。よろしいですか?`
+      : `${selected.length} 件の再投入を依頼します。${completed ? `製造済みと判定した ${completed} 件が含まれます。` : ''}よろしいですか?`;
+    if (!window.confirm(question)) return;
+    this.setState({ busy: true, message: null, errorMsg: null });
+    client
+      .mutate({ mutation: action === 'discard' ? DISCARD : RESUBMIT, variables: { orderIds: selected } })
+      .then(res => {
+        const result = res?.data?.[action === 'discard' ? 'discardFailedOrders' : 'resubmitFailedOrders'];
+        if (result?.success) {
+          this.setState({ busy: false, selected: [], message: result.message });
+        } else {
+          this.setState({ busy: false, errorMsg: `操作できませんでした。${result?.message ?? ''}` });
+        }
+        this.loadData(true);
+      })
+      .catch(() => this.setState({ busy: false, errorMsg: '操作できませんでした。' }));
+  }
+
   render() {
-    const { orders, loading, errorMsg } = this.state;
+    const { orders, selected, loading, busy, errorMsg, message } = this.state;
+    const open = orders.filter(o => o.status === 'FAILED');
+    const suggested = open.filter(o => o.verdict === 'COMPLETED').map(o => o.orderId);
 
     return (
       <React.Fragment>
         <PageSection variant={PageSectionVariants.light}>
           <TextContent>
-            <Text component="h1">Support</Text>
-            <Text component="p">Manage failed orders in the Dead Letter Queue (DLQ) and review failure history</Text>
+            <Text component="h1">失敗した注文</Text>
+            <Text component="p">30 分以上完了していない注文 (DLQ) を分析して、破棄か再投入を選びます</Text>
           </TextContent>
         </PageSection>
 
@@ -124,86 +157,66 @@ class SupportPage extends React.Component<ISupportProps, State> {
 
         <PageSection variant={PageSectionVariants.default}>
           {errorMsg && (
-            <Alert
-              variant="danger"
-              title={errorMsg}
-              actionClose={<AlertActionCloseButton onClose={() => this.setState({ errorMsg: null })} />}
-              style={{ marginBottom: '16px' }}
-            />
+            <Alert variant="danger" title={errorMsg} style={{ marginBottom: '16px' }}
+              actionClose={<AlertActionCloseButton onClose={() => this.setState({ errorMsg: null })} />} />
+          )}
+          {message && (
+            <Alert variant="success" title={message} style={{ marginBottom: '16px' }}
+              actionClose={<AlertActionCloseButton onClose={() => this.setState({ message: null })} />} />
           )}
 
-          <Card style={orders.length > 0 ? { borderLeft: '4px solid #c9190b' } : {}}>
+          <Card>
             <CardTitle>
               <Flex alignItems={{ default: 'alignItemsCenter' }}>
-                <FlexItem>
-                  {orders.length > 0 ? (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '32px',
-                        height: '32px',
-                        backgroundColor: '#c9190b',
-                        borderRadius: '50%',
-                        animation: 'dlq-pulse 1.5s ease-in-out infinite',
-                      }}>
-                        <ExclamationTriangleIcon style={{ color: '#fff', fontSize: '16px' }} />
-                      </span>
-                      <span style={{ color: '#c9190b', fontWeight: 700, fontSize: '1.1rem' }}>
-                        Failed Orders (DLQ) — Action Required
-                      </span>
-                    </span>
-                  ) : (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <CheckCircleIcon style={{ color: '#3e8635', fontSize: '18px' }} />
-                      <span>Failed Orders (DLQ)</span>
-                    </span>
-                  )}
-                </FlexItem>
-                <FlexItem>
-                  <Badge
-                    isRead={orders.length === 0}
-                    style={orders.length > 0 ? { backgroundColor: '#c9190b', color: '#fff' } : {}}
-                  >
-                    {loading ? '...' : orders.length}
-                  </Badge>
-                </FlexItem>
+                <FlexItem>対応が必要な注文 (DLQ) <Badge isRead={orders.length === 0}>{loading ? '...' : orders.length}</Badge></FlexItem>
                 <FlexItem align={{ default: 'alignRight' }}>
-                  <Button variant="secondary" onClick={() => this.loadData()} isDisabled={loading}>
-                    Refresh
-                  </Button>
+                  <Button variant="link" isDisabled={busy || suggested.length === 0}
+                    onClick={() => this.setState({ selected: suggested })}>製造済みをすべて選ぶ</Button>
+                  <Button variant="primary" isDisabled={busy || selected.length === 0}
+                    onClick={() => this.run('resubmit')}>再投入</Button>{' '}
+                  <Button variant="danger" isDisabled={busy || selected.length === 0}
+                    onClick={() => this.run('discard')}>破棄</Button>{' '}
+                  <Button variant="secondary" onClick={() => this.loadData()} isDisabled={loading}>更新</Button>
                 </FlexItem>
               </Flex>
             </CardTitle>
             <CardBody>
               {loading ? (
-                <Spinner aria-label="Loading failed orders" />
+                <Spinner aria-label="失敗した注文を読み込み中" />
               ) : orders.length === 0 ? (
                 <EmptyState>
                   <EmptyStateIcon icon={CheckCircleIcon} />
-                  <Title headingLevel="h2" size="lg">No Failed Orders</Title>
-                  <EmptyStateBody>There are currently no orders queued in the DLQ</EmptyStateBody>
+                  <Title headingLevel="h2" size="lg">失敗した注文はありません</Title>
+                  <EmptyStateBody>DLQ は空です</EmptyStateBody>
                 </EmptyState>
               ) : (
-                orders.map(order => (
-                  <Card key={order.orderId} isCompact style={{ marginBottom: '8px' }}>
-                    <CardBody>
-                      <Flex alignItems={{ default: 'alignItemsCenter' }} style={{ gap: '16px' }}>
-                        <FlexItem flex={{ default: 'flex_1' }}>
-                          <strong>{order.orderId}</strong> — {order.name}
-                          <br />
-                          <small>Item: {order.item}</small>
-                          <br />
-                          <Badge>{reasonLabel(order.failureReason)}</Badge>
-                          <small style={{ marginLeft: '8px', color: 'var(--pf-global--Color--200)' }}>
-                            {formatTime(order.failedAt)}
-                          </small>
-                        </FlexItem>
-                      </Flex>
-                    </CardBody>
-                  </Card>
-                ))
+                orders.map(order => {
+                  const verdict = VERDICTS[order.verdict] ?? VERDICTS.UNKNOWN;
+                  return (
+                    <Card key={order.orderId} isCompact style={{ marginBottom: '8px' }}>
+                      <CardBody>
+                        <Flex alignItems={{ default: 'alignItemsCenter' }} style={{ gap: '16px' }}>
+                          <FlexItem>
+                            <Checkbox id={`select-${order.orderId}`} aria-label={`注文 ${order.orderId} を選ぶ`}
+                              isDisabled={busy || order.status !== 'FAILED'}
+                              isChecked={selected.includes(order.orderId)}
+                              onChange={checked => this.toggle(order.orderId, checked)} />
+                          </FlexItem>
+                          <FlexItem flex={{ default: 'flex_1' }}>
+                            <strong>{order.orderId}</strong> — {order.name}
+                            <br />
+                            <small>品目: {order.item} / {reasonLabel(order.failureReason)} / {new Date(order.failedAt).toLocaleString('ja-JP')}
+                              {order.retryCount > 0 ? ` / 再投入 ${order.retryCount} 回` : ''}</small>
+                            <br />
+                            <Label color={verdict.color} isCompact>{verdict.label}</Label>{' '}
+                            <small>{order.status === 'RETRIED' ? '再投入を依頼中です' : verdict.advice}</small>
+                            {order.note && <><br /><small>{order.note}</small></>}
+                          </FlexItem>
+                        </Flex>
+                      </CardBody>
+                    </Card>
+                  );
+                })
               )}
             </CardBody>
           </Card>

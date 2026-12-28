@@ -43,7 +43,7 @@ const SERVICE_LABELS: Record<string, string> = {
   QDCA10:      'QDCA10',
   QDCA10Pro:   'QDCA10Pro',
   Inventory:   'Inventory',
-  ProductionControl: 'Production Control',
+  ProductionControl: '生産管理',
   Homeoffice:  'Homeoffice',
   HomeofficUI: 'Homeoffice UI',
   CustomerUI:  'Customer UI',
@@ -153,10 +153,10 @@ class ClusterSettingsPage extends React.Component<{}, State> {
       <React.Fragment>
         <PageSection variant={PageSectionVariants.light}>
           <TextContent>
-            <Text component="h1">Cluster Settings</Text>
+            <Text component="h1">クラスタの設定</Text>
             <Text component="p">
-              Configure the domain for each cluster and assign each service to a cluster.
-              Health check URLs are built as <code>http://&#123;route&#125;.&#123;domain&#125;/q/health</code>.
+              クラスタごとのドメインと、各サービスを置くクラスタを設定します。
+              ヘルスチェックの URL は <code>http://&#123;route&#125;.&#123;domain&#125;/q/health</code> です。
             </Text>
           </TextContent>
         </PageSection>
@@ -165,15 +165,15 @@ class ClusterSettingsPage extends React.Component<{}, State> {
 
         <PageSection variant={PageSectionVariants.default}>
           {dbLoading && (
-            <Alert variant="info" title={<><Spinner size="sm" style={{ marginRight: 8 }} />Loading settings from database…</>} style={{ marginBottom: '16px' }} />
+            <Alert variant="info" title={<><Spinner size="sm" style={{ marginRight: 8 }} />保存した設定を読み込んでいます…</>} style={{ marginBottom: '16px' }} />
           )}
           {saved && (
-            <Alert variant="success" title="Settings saved to database" style={{ marginBottom: '16px' }} />
+            <Alert variant="success" title="設定を保存しました" style={{ marginBottom: '16px' }} />
           )}
 
           {/* Cluster Domains */}
           <Card style={{ marginBottom: '24px' }}>
-            <CardTitle>Cluster Domains</CardTitle>
+            <CardTitle>クラスタのドメイン</CardTitle>
             <CardBody>
               <Form>
                 {CLUSTER_OPTIONS.map(cluster => (
@@ -186,11 +186,11 @@ class ClusterSettingsPage extends React.Component<{}, State> {
                             {cluster}
                           </Label>
                         </FlexItem>
-                        <FlexItem>Domain</FlexItem>
+                        <FlexItem>ドメイン</FlexItem>
                       </Flex>
                     }
                     fieldId={`${cluster}-domain`}
-                    helperText={`e.g. apps.ocp.xxxxx.sandboxYYYY.opentlc.com`}
+                    helperText={`例: apps.ocp.xxxxx.sandboxYYYY.opentlc.com`}
                   >
                     <TextInput
                       id={`${cluster}-domain`}
@@ -207,7 +207,7 @@ class ClusterSettingsPage extends React.Component<{}, State> {
 
           {/* Service Cluster Assignment */}
           <Card style={{ marginBottom: '24px' }}>
-            <CardTitle>Service Cluster Assignment and Health Check URL</CardTitle>
+            <CardTitle>サービスを置くクラスタと、ヘルスチェックの URL</CardTitle>
             <CardBody>
               <DataList aria-label="service cluster assignment" isCompact>
                 {Object.keys(SERVICE_LABELS).map(key => {
@@ -267,9 +267,9 @@ class ClusterSettingsPage extends React.Component<{}, State> {
               isLoading={saving}
               style={saved ? { backgroundColor: 'var(--pf-global--success-color--100)', borderColor: 'var(--pf-global--success-color--100)' } : {}}
             >
-              {saved ? 'Saved ✓' : saving ? 'Saving…' : 'Save'}
+              {saved ? '保存しました ✓' : saving ? '保存中…' : '保存'}
             </Button>
-            <Button variant="link" onClick={this.handleRevert} isDisabled={saving}>Revert Changes</Button>
+            <Button variant="link" onClick={this.handleRevert} isDisabled={saving}>変更を取り消す</Button>
           </ActionGroup>
         </PageSection>
       </React.Fragment>

@@ -95,8 +95,8 @@ class ProfileSettingsPage extends React.Component<{}, State> {
       <React.Fragment>
         <PageSection variant={PageSectionVariants.light}>
           <TextContent>
-            <Text component="h1">Profile Settings</Text>
-            <Text component="p">Manage user-specific settings such as the active site for dashboard display.</Text>
+            <Text component="h1">プロフィールの設定</Text>
+            <Text component="p">ダッシュボードに表示するサイトなど、利用者ごとの設定です。</Text>
           </TextContent>
         </PageSection>
 
@@ -104,16 +104,16 @@ class ProfileSettingsPage extends React.Component<{}, State> {
 
         <PageSection variant={PageSectionVariants.default}>
           {saved && (
-            <Alert variant="success" title="Settings saved" style={{ marginBottom: '16px' }} />
+            <Alert variant="success" title="設定を保存しました" style={{ marginBottom: '16px' }} />
           )}
           <Card>
-            <CardTitle>Active Site</CardTitle>
+            <CardTitle>表示するサイト</CardTitle>
             <CardBody>
               <Form>
                 <FormGroup
-                  label="Site"
+                  label="サイト"
                   fieldId="active-site"
-                  helperText="Only data from the selected site will be shown on the Dashboard. Sites are derived from Cluster Settings."
+                  helperText="選んだサイトのデータだけをダッシュボードに表示します。サイトはクラスタの設定から作ります。"
                 >
                   <Select
                     id="active-site"
@@ -145,7 +145,7 @@ class ProfileSettingsPage extends React.Component<{}, State> {
                 </FormGroup>
 
                 <ActionGroup>
-                  <Button variant="primary" onClick={this.handleSave}>Save</Button>
+                  <Button variant="primary" onClick={this.handleSave}>保存</Button>
                 </ActionGroup>
               </Form>
             </CardBody>

@@ -24,17 +24,17 @@ afterEach(() => {
 describe('SystemComponents コンポーネント', () => {
   test('ページタイトルが表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getByText('System Components')).toBeInTheDocument();
+    expect(screen.getByText('システム')).toBeInTheDocument();
   });
 
   test('説明文が表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getByText(/Status, inventory levels, and 6-month commit activity/i)).toBeInTheDocument();
+    expect(screen.getByText(/Pod の状態、再起動の回数/)).toBeInTheDocument();
   });
 
   test('Web / Counter / QDCA10 / QDCA10Pro / Inventory / Homeoffice の行が表示される', () => {
     render(<SystemComponents />);
-    ['Web', 'Counter', 'QDCA10', 'QDCA10Pro', 'Inventory', 'Homeoffice', 'Production Control', 'Customer UI'].forEach(name => {
+    ['Web', 'Counter', 'QDCA10', 'QDCA10Pro', 'Inventory', 'Homeoffice', '生産管理', 'Customer UI'].forEach(name => {
       expect(screen.getByText(name)).toBeInTheDocument();
     });
     expect(screen.getByText('Homeoffice UI')).toBeInTheDocument();
@@ -42,24 +42,24 @@ describe('SystemComponents コンポーネント', () => {
 
   test('各行の説明が表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getByText('Event coordination and order routing')).toBeInTheDocument();
-    expect(screen.getByText('Drone inventory management and replenishment')).toBeInTheDocument();
-    expect(screen.getByText('Backend GraphQL API service')).toBeInTheDocument();
+    expect(screen.getByText('イベントの調整と注文の振り分け')).toBeInTheDocument();
+    expect(screen.getByText('ドローンの在庫管理と補充')).toBeInTheDocument();
+    expect(screen.getByText('バックエンドの GraphQL API')).toBeInTheDocument();
   });
 
   test('Detail ボタンが、行の数だけ (9 つ) 表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getAllByRole('button', { name: /detail/i })).toHaveLength(9);
+    expect(screen.getAllByRole('button', { name: '詳細' })).toHaveLength(9);
   });
 
   test('ヘルスチェックに失敗しても、画面が表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getAllByText(/Checking/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/確認中/).length).toBeGreaterThan(0);
   });
 
   test('Detail ボタンをクリックするとドロワーが展開される', () => {
     render(<SystemComponents />);
-    fireEvent.click(screen.getAllByRole('button', { name: /detail/i })[1]);
-    expect(screen.getByText('Repository Info')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: '詳細' })[1]);
+    expect(screen.getByText('Pod の状態')).toBeInTheDocument();
   });
 });

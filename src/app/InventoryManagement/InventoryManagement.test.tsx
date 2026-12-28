@@ -22,20 +22,24 @@ beforeEach(() => {
 });
 
 describe('InventoryManagement', () => {
-  test('残りの少ない順にパーツを並べ、機材に切り替えられる', async () => {
+  // 最初は機材のタブなので、パーツのテストは切り替えてから確かめる
+  const openParts = () => fireEvent.click(screen.getByRole('button', { name: 'パーツ' }));
+
+  test('最初は機材を表示し、パーツに切り替えると残りの少ない順に並ぶ', async () => {
     render(<InventoryManagement />);
-    await screen.findAllByText('在庫切れ');
+    expect((await screen.findAllByText('QDC_A101')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('MOTOR_STD')).not.toBeInTheDocument();
+    openParts();
     const names = screen.getAllByRole('row').slice(1).map((r) => r.textContent);
     expect(names[0]).toContain('CAMERA_4K');
     expect(names[1]).toContain('MOTOR_STD');
-    fireEvent.click(screen.getByRole('button', { name: '機材' }));
-    expect(screen.getAllByText('QDC_A101').length).toBeGreaterThan(0);
-    expect(screen.queryByText('MOTOR_STD')).not.toBeInTheDocument();
   });
 
   test('選んだパーツの補充を生産管理に依頼する', async () => {
     render(<InventoryManagement />);
-    const input = await screen.findByLabelText('補充後の残数 (希望)');
+    await screen.findByLabelText('補充後の残数 (希望)');
+    openParts();
+    const input = screen.getByLabelText('補充後の残数 (希望)');
     fireEvent.change(input, { target: { value: '999' } });
     fireEvent.click(screen.getByRole('button', { name: '補充を依頼' }));
     await screen.findByText('依頼しました');
@@ -46,7 +50,9 @@ describe('InventoryManagement', () => {
 
   test('1 未満の数は依頼しない', async () => {
     render(<InventoryManagement />);
-    fireEvent.change(await screen.findByLabelText('補充後の残数 (希望)'), { target: { value: '0' } });
+    await screen.findByLabelText('補充後の残数 (希望)');
+    openParts();
+    fireEvent.change(screen.getByLabelText('補充後の残数 (希望)'), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: '補充を依頼' }));
     expect(screen.getByText('数量には1以上の整数を入力してください')).toBeInTheDocument();
     expect(mockMutate).not.toHaveBeenCalled();
@@ -61,7 +67,9 @@ describe('InventoryManagement', () => {
       },
     });
     render(<InventoryManagement />);
-    expect(await screen.findByText('承認待ち')).toBeInTheDocument();
+    await screen.findByLabelText('補充後の残数 (希望)');
+    openParts();
+    expect(screen.getByText('承認待ち')).toBeInTheDocument();
     expect(screen.getByText('依頼中')).toBeInTheDocument();
   });
 
@@ -73,7 +81,8 @@ describe('InventoryManagement', () => {
 
   test('専用の絵が無ければ分類の絵にし、それも無ければ出さない', async () => {
     const { container } = render(<InventoryManagement />);
-    await screen.findAllByText('在庫切れ');
+    await screen.findByLabelText('補充後の残数 (希望)');
+    openParts();
     const img = () => container.querySelector('aside img');
     expect(img()?.getAttribute('src')).toBe('/images/stock/part/CAMERA_4K.svg');
     fireEvent.error(img() as Element);

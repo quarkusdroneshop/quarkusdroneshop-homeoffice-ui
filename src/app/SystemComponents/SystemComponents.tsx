@@ -36,11 +36,8 @@ import {
 
 import { ChartDonut } from '@patternfly/react-charts';
 
-import CodeBranchIcon from '@patternfly/react-icons/dist/js/icons/code-branch-icon';
-import CubeIcon from '@patternfly/react-icons/dist/js/icons/cube-icon';
 import CheckCircleIcon from '@patternfly/react-icons/dist/js/icons/check-circle-icon';
 import ExclamationTriangleIcon from '@patternfly/react-icons/dist/js/icons/exclamation-triangle-icon';
-import StarIcon from '@patternfly/react-icons/dist/js/icons/star-icon';
 import { gql } from '@apollo/client';
 import client from 'src/apolloclient';
 import { publishSystemAlerts } from '@app/utils/systemHealthStore';
@@ -87,20 +84,16 @@ interface InventoryLevel {
   capacity: number;
 }
 
-interface WeekData {
-  week: number;   // Unix timestamp (Monday of that week)
-  total: number;
-}
-
-interface ComponentMeta {
-  loading: boolean;
-  pushedAt: string;
-  stargazersCount: number;
-  forksCount: number;
-  openIssuesCount: number;
-  weeklyData: WeekData[];   // last 26 weeks, oldest→newest
-  health: 'ok' | 'warn' | 'unknown';
-  githubError?: string;
+interface PodStatus {
+  name: string;
+  status: 'OK' | 'NG' | 'UNKNOWN';
+  readyPods: number;
+  totalPods: number;
+  restarts: number;
+  startedAt?: string | null;
+  cpuMillicores?: number | null;
+  memoryBytes?: number | null;
+  detail?: string | null;
 }
 
 type ServiceStatus = 'UP' | 'DOWN' | 'UNKNOWN' | 'CHECKING';
@@ -122,7 +115,8 @@ interface State {
   selectedDataListItemId: string;
   inventory: InventoryLevel[];
   inventoryLoading: boolean;
-  github: Record<string, ComponentMeta>;
+  pods: Record<string, PodStatus>;
+  podsLoading: boolean;
   backendHealth: 'ok' | 'error' | 'checking';
   serviceHealth: Record<string, ServiceStatus>;
   serviceHealthDetail: Record<string, string>;
@@ -131,114 +125,50 @@ interface State {
 }
 
 const REPOS: Record<string, { repo: string; label: string; desc: string; cluster: ClusterName; routePrefix: string }> = {
-  Web:         { repo: 'quarkusdroneshop/quarkusdroneshop-web',           label: 'Web',           desc: 'Order intake web frontend',                   cluster: 'a-cluster', routePrefix: 'web-quarkusdroneshop-demo' },
-  Counter:     { repo: 'quarkusdroneshop/quarkusdroneshop-counter',       label: 'Counter',       desc: 'Event coordination and order routing',         cluster: 'a-cluster', routePrefix: 'counter-quarkusdroneshop-demo' },
-  QDCA10:      { repo: 'quarkusdroneshop/quarkusdroneshop-qdca10',        label: 'QDCA10',        desc: 'DroneA10 series inventory and dispatch',       cluster: 'b-cluster', routePrefix: 'qdca10-quarkusdroneshop-demo' },
-  QDCA10Pro:   { repo: 'quarkusdroneshop/quarkusdroneshop-qdca10pro',     label: 'QDCA10Pro',     desc: 'DroneA10Pro series inventory and dispatch',    cluster: 'b-cluster', routePrefix: 'qdca10pro-quarkusdroneshop-demo' },
-  Inventory:   { repo: 'quarkusdroneshop/quarkusdroneshop-inventory',     label: 'Inventory',     desc: 'Drone inventory management and replenishment', cluster: 'b-cluster', routePrefix: 'inventory-quarkusdroneshop-demo' },
-  ProductionControl: { repo: 'quarkusdroneshop/quarkusdroneshop-production-control', label: 'Production Control', desc: 'Production planning, stock allocation and restock approval', cluster: 'b-cluster', routePrefix: 'production-control-quarkusdroneshop-demo' },
-  Homeoffice:  { repo: 'quarkusdroneshop/quarkusdroneshop-homeoffice',    label: 'Homeoffice',    desc: 'Backend GraphQL API service',                  cluster: 'c-cluster', routePrefix: 'homeoffice-backend-quarkusdroneshop-demo' },
-  HomeofficUI: { repo: 'quarkusdroneshop/quarkusdroneshop-homeoffice-ui', label: 'Homeoffice UI', desc: 'Home office management dashboard',             cluster: 'c-cluster', routePrefix: 'homeoffice-ui-quarkusdroneshop-demo' },
-  CustomerUI:  { repo: 'quarkusdroneshop/quarkusdroneshop-homecustomer-ui', label: 'Customer UI', desc: 'Customer 360 dashboard', cluster: 'c-cluster', routePrefix: 'homecustomer-ui-quarkusdroneshop-demo' },
+  Web:         { repo: 'quarkusdroneshop/quarkusdroneshop-web',           label: 'Web',           desc: '注文を受け付ける Web 画面',                   cluster: 'a-cluster', routePrefix: 'web-quarkusdroneshop-demo' },
+  Counter:     { repo: 'quarkusdroneshop/quarkusdroneshop-counter',       label: 'Counter',       desc: 'イベントの調整と注文の振り分け',         cluster: 'a-cluster', routePrefix: 'counter-quarkusdroneshop-demo' },
+  QDCA10:      { repo: 'quarkusdroneshop/quarkusdroneshop-qdca10',        label: 'QDCA10',        desc: 'DroneA10 シリーズの在庫と出荷',       cluster: 'b-cluster', routePrefix: 'qdca10-quarkusdroneshop-demo' },
+  QDCA10Pro:   { repo: 'quarkusdroneshop/quarkusdroneshop-qdca10pro',     label: 'QDCA10Pro',     desc: 'DroneA10Pro シリーズの在庫と出荷',    cluster: 'b-cluster', routePrefix: 'qdca10pro-quarkusdroneshop-demo' },
+  Inventory:   { repo: 'quarkusdroneshop/quarkusdroneshop-inventory',     label: 'Inventory',     desc: 'ドローンの在庫管理と補充', cluster: 'b-cluster', routePrefix: 'inventory-quarkusdroneshop-demo' },
+  ProductionControl: { repo: 'quarkusdroneshop/quarkusdroneshop-production-control', label: '生産管理', desc: '生産計画、在庫の引き当て、補充の承認', cluster: 'b-cluster', routePrefix: 'production-control-quarkusdroneshop-demo' },
+  Homeoffice:  { repo: 'quarkusdroneshop/quarkusdroneshop-homeoffice',    label: 'Homeoffice',    desc: 'バックエンドの GraphQL API',                  cluster: 'c-cluster', routePrefix: 'homeoffice-backend-quarkusdroneshop-demo' },
+  HomeofficUI: { repo: 'quarkusdroneshop/quarkusdroneshop-homeoffice-ui', label: 'Homeoffice UI', desc: '本社の管理ダッシュボード',             cluster: 'c-cluster', routePrefix: 'homeoffice-ui-quarkusdroneshop-demo' },
+  CustomerUI:  { repo: 'quarkusdroneshop/quarkusdroneshop-homecustomer-ui', label: 'Customer UI', desc: '顧客の情報をまとめた画面', cluster: 'c-cluster', routePrefix: 'homecustomer-ui-quarkusdroneshop-demo' },
 };
 
-function relativeTime(iso: string): string {
-  if (!iso) return 'Unknown';
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (diff < 3600)  return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
-}
-
-function weekLabel(unixSec: number): string {
-  const d = new Date(unixSec * 1000);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-const emptyWeeklyData: WeekData[] = Array.from({ length: 26 }, (_, i) => ({ week: 0, total: 0 }));
-
-// GitHub データのローカルキャッシュ (TTL: 1時間)
-// ページリロードのたびに API を叩かないようにして 403 Rate Limit を回避する
-const GH_CACHE_KEY = 'qdh_github_cache';
-const GH_CACHE_TTL_MS = 3 * 60 * 60 * 1000; // 3 hours
-
-interface GhCacheEntry {
-  ts: number;
-  data: any;
-}
-
-function ghCacheGet(key: string): any | null {
-  try {
-    const raw = localStorage.getItem(`${GH_CACHE_KEY}:${key}`);
-    if (!raw) return null;
-    const entry: GhCacheEntry = JSON.parse(raw);
-    if (Date.now() - entry.ts > GH_CACHE_TTL_MS) return null;
-    return entry.data;
-  } catch { return null; }
-}
-
-function ghCacheSet(key: string, data: any) {
-  try {
-    const entry: GhCacheEntry = { ts: Date.now(), data };
-    localStorage.setItem(`${GH_CACHE_KEY}:${key}`, JSON.stringify(entry));
-  } catch { /* ignore quota errors */ }
-}
-
-// GitHub public API — CORS 許可済み (access-control-allow-origin: *) のため直接呼び出し可能
-function githubUrl(path: string): string {
-  return `https://api.github.com/${path}`;
-}
-
-// /stats/* は初回 202 または空配列 [] (計算中) を返すことがある。最大 maxRetries 回リトライする。
-// 空配列はキャッシュしない（キャッシュされると 3時間グラフが空のままになる）。
-function fetchWithRetry(url: string, maxRetries = 5, delayMs = 3000): Promise<any> {
-  const cached = ghCacheGet(url);
-  if (cached !== null) {
-    // 空配列がキャッシュされていた場合は無視して再取得
-    if (Array.isArray(cached) && cached.length === 0) {
-      localStorage.removeItem(`${GH_CACHE_KEY}:${url}`);
-    } else {
-      return Promise.resolve(cached);
+const GET_POD_STATUSES = gql`
+  query PodStatuses($inputs: [PodStatusInput]) {
+    podStatuses(inputs: $inputs) {
+      name
+      status
+      readyPods
+      totalPods
+      restarts
+      startedAt
+      cpuMillicores
+      memoryBytes
+      detail
     }
   }
+`;
 
-  const doFetch = (u: string, remaining: number): Promise<any> =>
-    fetch(u).then(r => {
-      if (r.status === 202 || r.status === 202) {
-        if (remaining > 0) {
-          return new Promise<void>(resolve => setTimeout(resolve, delayMs))
-            .then(() => doFetch(u, remaining - 1));
-        }
-        throw new Error('GitHub stats not ready (202)');
-      }
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return r.json().then(data => {
-        // 空配列は計算中の可能性があるのでリトライ、キャッシュもしない
-        if (Array.isArray(data) && data.length === 0) {
-          if (remaining > 0) {
-            return new Promise<void>(resolve => setTimeout(resolve, delayMs))
-              .then(() => doFetch(u, remaining - 1));
-          }
-          throw new Error('GitHub stats returned empty array after retries');
-        }
-        ghCacheSet(url, data);
-        return data;
-      });
-    });
-
-  return doFetch(url, maxRetries);
+function formatBytes(b: number): string {
+  if (b >= 1073741824) return `${(b / 1073741824).toFixed(1)} GB`;
+  return `${Math.round(b / 1048576)} MB`;
 }
 
-const defaultMeta: ComponentMeta = {
-  loading: true,
-  pushedAt: '',
-  stargazersCount: 0,
-  forksCount: 0,
-  openIssuesCount: 0,
-  weeklyData: emptyWeeklyData,
-  health: 'unknown',
-  githubError: undefined,
-};
+function formatSeconds(s: number): string {
+  if (s < 60) return `${Math.floor(s)} 秒`;
+  if (s < 3600) return `${Math.floor(s / 60)} 分`;
+  if (s < 86400) return `${Math.floor(s / 3600)} 時間 ${Math.floor((s % 3600) / 60)} 分`;
+  return `${Math.floor(s / 86400)} 日 ${Math.floor((s % 86400) / 3600)} 時間`;
+}
+
+function formatStarted(iso?: string | null): string {
+  if (!iso) return '—';
+  const since = formatSeconds((Date.now() - new Date(iso).getTime()) / 1000);
+  return `${new Date(iso).toLocaleString('ja-JP')} (${since}前)`;
+}
 
 export class SystemComponents extends React.Component<{}, State> {
   static contextType = SettingsContext;
@@ -258,7 +188,8 @@ export class SystemComponents extends React.Component<{}, State> {
       selectedDataListItemId: '',
       inventory: [],
       inventoryLoading: true,
-      github: Object.fromEntries(Object.keys(REPOS).map(k => [k, { ...defaultMeta }])),
+      pods: {},
+      podsLoading: true,
       backendHealth: 'checking',
       serviceHealth: initialServiceHealth,
       serviceHealthDetail: {},
@@ -274,11 +205,12 @@ export class SystemComponents extends React.Component<{}, State> {
       this._prevSettingsKey = JSON.stringify({ d: curr.clusterDomains, s: curr.serviceCluster });
     }
     this.loadInventory();
-    this.loadGitHub();
+    this.loadPods();
     this.checkBackendHealth();
     this.loadServiceHealth();
     this.loadServiceMetrics();
     this.intervalId = window.setInterval(() => {
+      this.loadPods();
       this.loadInventory();
       this.checkBackendHealth();
       this.loadServiceHealth();
@@ -299,6 +231,7 @@ export class SystemComponents extends React.Component<{}, State> {
       this.setState({ serviceHealth: resetting }, () => {
         this.loadServiceHealth();
         this.loadServiceMetrics();
+        this.loadPods();
       });
     }
   }
@@ -398,76 +331,29 @@ export class SystemComponents extends React.Component<{}, State> {
       });
   }
 
-  loadGitHub() {
-    const keys = Object.keys(REPOS);
-    let completed = 0;
-
-    keys.forEach(key => {
-      const { repo } = REPOS[key];
-      Promise.all([
-        fetchWithRetry(githubUrl(`repos/${repo}`)),
-        fetchWithRetry(githubUrl(`repos/${repo}/stats/commit_activity`)),
-      ])
-        .then(([repoData, activity]) => {
-          let weeklyData: WeekData[] = emptyWeeklyData;
-          if (Array.isArray(activity) && activity.length >= 26) {
-            weeklyData = activity.slice(-26).map((w: { week: number; total: number }) => ({
-              week: w.week,
-              total: w.total,
-            }));
-          }
-          const daysSincePush = repoData.pushed_at
-            ? Math.floor((Date.now() - new Date(repoData.pushed_at).getTime()) / 86400000)
-            : 999;
-          const health: 'ok' | 'warn' | 'unknown' =
-            daysSincePush < 30 ? 'ok' : daysSincePush < 180 ? 'warn' : 'unknown';
-
-          this.setState(prev => {
-            const updated = {
-              ...prev.github,
-              [key]: {
-                loading: false,
-                pushedAt: repoData.pushed_at ?? '',
-                stargazersCount: repoData.stargazers_count ?? 0,
-                forksCount: repoData.forks_count ?? 0,
-                openIssuesCount: repoData.open_issues_count ?? 0,
-                weeklyData,
-                health,
-              },
-            };
-            completed++;
-            if (completed === keys.length) this.checkAndPublishAlerts(updated);
-            return { github: updated };
-          });
-        })
-        .catch((err) => {
-          const errMsg = err instanceof Error ? err.message : String(err);
-          console.error(`[GitHub] ${key}: ${errMsg}`);
-          this.setState(prev => {
-            const updated = {
-              ...prev.github,
-              [key]: { ...prev.github[key], loading: false, githubError: errMsg },
-            };
-            completed++;
-            if (completed === keys.length) this.checkAndPublishAlerts(updated);
-            return { github: updated };
-          });
-        });
-    });
+  clusterOf(key: string): ClusterName {
+    return (this.context?.settings?.serviceCluster?.[key] as ClusterName) || REPOS[key].cluster;
   }
 
-  checkAndPublishAlerts(github: Record<string, ComponentMeta>) {
-    const alerts: string[] = [];
-    Object.entries(github).forEach(([key, meta]) => {
-      if (!meta.loading && !meta.pushedAt) {
-        alerts.push(`${REPOS[key].label}: GitHub data not fetched`);
-      }
-      if (!meta.loading && meta.health === 'warn') {
-        alerts.push(`${REPOS[key].label}: No recent commits (>30 days)`);
-      }
-    });
+  loadPods() {
+    const inputs = Object.keys(REPOS).map(key => ({ name: key, cluster: this.clusterOf(key) }));
+    client
+      .query({ query: GET_POD_STATUSES, variables: { inputs }, fetchPolicy: 'no-cache' })
+      .then(res => {
+        const list: PodStatus[] = res?.data?.podStatuses ?? [];
+        const pods = Object.fromEntries(list.map(p => [p.name, p]));
+        this.setState({ pods, podsLoading: false });
+        this.publishAlerts(list);
+      })
+      .catch(() => this.setState({ pods: {}, podsLoading: false }));
+  }
+
+  publishAlerts(pods: PodStatus[]) {
+    const alerts = pods
+      .filter(p => p.status === 'NG')
+      .map(p => `${REPOS[p.name].label}: Pod が異常です (${p.readyPods}/${p.totalPods})`);
     if (this.state.backendHealth === 'error') {
-      alerts.push('Backend GraphQL: No response');
+      alerts.push('バックエンドの GraphQL が応答しません');
     }
     publishSystemAlerts(alerts);
   }
@@ -499,145 +385,70 @@ export class SystemComponents extends React.Component<{}, State> {
     this.setState({ isDrawerExpanded: false, selectedDataListItemId: '' });
   }
 
-  ghBadge(key: string) {
-    const g = this.state.github[key];
-    if (g.loading) return <Spinner size="sm" />;
+  healthLabel(key: string) {
+    if (this.state.podsLoading) return <Label color="blue" isCompact><Spinner size="sm" /> 確認中</Label>;
+    const pod = this.state.pods[key];
+    if (pod?.status === 'OK') return <Label color="green" isCompact><CheckCircleIcon /> 正常</Label>;
+    if (pod?.status === 'NG') return <Label color="red" isCompact><ExclamationTriangleIcon /> 異常</Label>;
+    return <Label color="grey" isCompact>不明</Label>;
+  }
+
+  podSummary(key: string) {
+    if (this.state.podsLoading) return <Spinner size="md" />;
+    const pod = this.state.pods[key];
+    if (!pod || pod.status === 'UNKNOWN') {
+      return <small style={{ color: 'var(--pf-global--Color--200)' }}>{pod?.detail ?? 'Pod の情報を取得できません'}</small>;
+    }
+    const items: [string, string][] = [
+      ['Pod', `${pod.readyPods} / ${pod.totalPods}`],
+      ['再起動', `${pod.restarts} 回`],
+      ['起動してから', pod.startedAt ? formatSeconds((Date.now() - new Date(pod.startedAt).getTime()) / 1000) : '—'],
+      ['CPU', pod.cpuMillicores != null ? `${Math.round(pod.cpuMillicores)} m` : '—'],
+      ['メモリ', pod.memoryBytes != null ? formatBytes(pod.memoryBytes) : '—'],
+    ];
     return (
-      <Flex style={{ marginTop: 4 }}>
-        <FlexItem><CodeBranchIcon /> {g.forksCount} forks</FlexItem>
-        <FlexItem><CubeIcon /> {g.openIssuesCount} issues</FlexItem>
-        {g.pushedAt ? (
-          <FlexItem>Updated: {relativeTime(g.pushedAt)}</FlexItem>
-        ) : (
-          <FlexItem><ExclamationTriangleIcon color="orange" /> Not fetched</FlexItem>
+      <Flex aria-label={`${REPOS[key].label} の Pod`}>
+        {items.map(([term, value]) => (
+          <FlexItem key={term}>
+            <small style={{ color: 'var(--pf-global--Color--200)' }}>{term}</small>
+            <div><strong>{value}</strong></div>
+          </FlexItem>
+        ))}
+        {pod.detail && (
+          <FlexItem><Label color="red" isCompact>{pod.detail}</Label></FlexItem>
         )}
       </Flex>
     );
   }
 
-  healthLabel(key: string) {
-    const status: ServiceStatus = this.state.serviceHealth[key] ?? 'CHECKING';
-    if (status === 'CHECKING') return <Label color="blue" isCompact><Spinner size="sm" /> Checking</Label>;
-    if (status === 'UP')       return <Label color="green" isCompact><CheckCircleIcon /> Running</Label>;
-    if (status === 'DOWN')     return <Label color="red" isCompact><ExclamationTriangleIcon /> Down</Label>;
-    return <Label color="grey" isCompact>Unknown</Label>;
-  }
-
-  // Commit bar chart — pure SVG, last 26 weeks
-  commitChart(key: string) {
-    const g = this.state.github[key];
-    if (g.loading) return <Spinner size="md" />;
-    if (g.githubError) return (
-      <span style={{ fontSize: 11, color: '#c9190b' }}>GitHub API error: {g.githubError}</span>
-    );
-
-    const weeks = g.weeklyData;
-    const maxY = Math.max(...weeks.map(w => w.total), 1);
-
-    const W = 420, H = 90, padL = 28, padB = 22, padT = 4, padR = 4;
-    const chartW = W - padL - padR;
-    const chartH = H - padT - padB;
-    const barW = Math.floor(chartW / weeks.length) - 1;
-
-    // month boundary labels
-    const labels: { x: number; label: string }[] = [];
-    let lastMonth = -1;
-    weeks.forEach((w, i) => {
-      if (w.week > 0) {
-        const d = new Date(w.week * 1000);
-        const m = d.getMonth();
-        if (m !== lastMonth) {
-          labels.push({ x: padL + i * (chartW / weeks.length), label: weekLabel(w.week) });
-          lastMonth = m;
-        }
-      }
-    });
-
-    // y-axis ticks (3 steps)
-    const yTicks = [0, Math.round(maxY / 2), maxY];
-
-    return (
-      <svg width={W} height={H} aria-label="Commits last 26 weeks" style={{ display: 'block' }}>
-        {/* y-axis grid lines + labels */}
-        {yTicks.map(v => {
-          const y = padT + chartH - (v / maxY) * chartH;
-          return (
-            <g key={v}>
-              <line x1={padL} x2={W - padR} y1={y} y2={y} stroke="#e0e0e0" strokeWidth={1} />
-              <text x={padL - 3} y={y + 3} textAnchor="end" fontSize={8} fill="#666">{v}</text>
-            </g>
-          );
-        })}
-        {/* bars */}
-        {weeks.map((w, i) => {
-          const barH = maxY > 0 ? (w.total / maxY) * chartH : 0;
-          const x = padL + i * (chartW / weeks.length) + 1;
-          const y = padT + chartH - barH;
-          return (
-            <rect key={i} x={x} y={y} width={barW} height={barH} fill="#0066cc" opacity={0.85}>
-              <title>{w.week > 0 ? weekLabel(w.week) : `W${i + 1}`}: {w.total} commits</title>
-            </rect>
-          );
-        })}
-        {/* x-axis line */}
-        <line x1={padL} x2={W - padR} y1={padT + chartH} y2={padT + chartH} stroke="#666" strokeWidth={1} />
-        {/* x-axis month labels */}
-        {labels.map((l, i) => (
-          <text key={i} x={l.x} y={H - 4} fontSize={8} fill="#666">{l.label}</text>
-        ))}
-      </svg>
-    );
-  }
-
-  // Detail panel: GitHub stats + inventory
+  // 詳細パネル: Pod の状態と、在庫など
   repoDetail(key: string, extraContent?: React.ReactNode) {
-    const g = this.state.github[key];
+    const pod = this.state.pods[key];
     const { repo } = REPOS[key];
-    const totalCommits6m = g.weeklyData.reduce((s, w) => s + w.total, 0);
-    const avgPerWeek = (totalCommits6m / 26).toFixed(1);
 
     return (
       <Stack hasGutter>
         <StackItem>
           <TextContent>
-            <Text component="h3">Repository Info</Text>
+            <Text component="h3">Pod の状態</Text>
           </TextContent>
-          {g.loading ? <Spinner size="sm" /> : (
-            <DescriptionList isCompact isHorizontal>
-              <DescriptionListGroup>
-                <DescriptionListTerm>Repository</DescriptionListTerm>
-                <DescriptionListDescription>
-                  <a href={`https://github.com/${repo}`} target="_blank" rel="noreferrer">
-                    github.com/{repo}
-                  </a>
-                </DescriptionListDescription>
-              </DescriptionListGroup>
-              <DescriptionListGroup>
-                <DescriptionListTerm>Last Push</DescriptionListTerm>
-                <DescriptionListDescription>
-                  {g.pushedAt
-                    ? `${new Date(g.pushedAt).toLocaleDateString('en-US')} (${relativeTime(g.pushedAt)})`
-                    : <span style={{ color: '#c9190b' }}>Not fetched — GitHub API may be rate-limited</span>}
-                </DescriptionListDescription>
-              </DescriptionListGroup>
-              <DescriptionListGroup>
-                <DescriptionListTerm><StarIcon /> Stars</DescriptionListTerm>
-                <DescriptionListDescription>{g.stargazersCount}</DescriptionListDescription>
-              </DescriptionListGroup>
-              <DescriptionListGroup>
-                <DescriptionListTerm><CodeBranchIcon /> Forks</DescriptionListTerm>
-                <DescriptionListDescription>{g.forksCount}</DescriptionListDescription>
-              </DescriptionListGroup>
-              <DescriptionListGroup>
-                <DescriptionListTerm>Open Issues</DescriptionListTerm>
-                <DescriptionListDescription>{g.openIssuesCount}</DescriptionListDescription>
-              </DescriptionListGroup>
-              <DescriptionListGroup>
-                <DescriptionListTerm>Commits (6 months)</DescriptionListTerm>
-                <DescriptionListDescription>{totalCommits6m} total / {avgPerWeek} avg/week</DescriptionListDescription>
-              </DescriptionListGroup>
-            </DescriptionList>
-          )}
+          <DescriptionList isCompact isHorizontal>
+            <DescriptionListGroup>
+              <DescriptionListTerm>状態</DescriptionListTerm>
+              <DescriptionListDescription>{this.healthLabel(key)}</DescriptionListDescription>
+            </DescriptionListGroup>
+            <DescriptionListGroup>
+              <DescriptionListTerm>起動時刻</DescriptionListTerm>
+              <DescriptionListDescription>{formatStarted(pod?.startedAt)}</DescriptionListDescription>
+            </DescriptionListGroup>
+            <DescriptionListGroup>
+              <DescriptionListTerm>ソースコード</DescriptionListTerm>
+              <DescriptionListDescription>
+                <a href={`https://github.com/${repo}`} target="_blank" rel="noreferrer">github.com/{repo}</a>
+              </DescriptionListDescription>
+            </DescriptionListGroup>
+          </DescriptionList>
+          {this.podSummary(key)}
         </StackItem>
 
         {extraContent && (
@@ -663,14 +474,14 @@ export class SystemComponents extends React.Component<{}, State> {
   inventoryDetail(items: InventoryLevel[]) {
     if (items.length === 0) return (
       <TextContent>
-        <Text component="h3">Inventory</Text>
-        <Text>No inventory data</Text>
+        <Text component="h3">在庫</Text>
+        <Text>在庫のデータがありません</Text>
       </TextContent>
     );
     return (
       <Stack>
         <StackItem>
-          <TextContent><Text component="h3">Inventory Levels</Text></TextContent>
+          <TextContent><Text component="h3">在庫の残り</Text></TextContent>
         </StackItem>
         <StackItem>
           <DataList aria-label="inventory detail" isCompact>
@@ -705,7 +516,7 @@ export class SystemComponents extends React.Component<{}, State> {
     if (status === 'CHECKING') {
       return (
         <TextContent>
-          <Text component="h3">Health Checks</Text>
+          <Text component="h3">ヘルスチェック</Text>
           <Spinner size="sm" />
         </TextContent>
       );
@@ -714,8 +525,8 @@ export class SystemComponents extends React.Component<{}, State> {
     if (status === 'UNKNOWN') {
       return (
         <TextContent>
-          <Text component="h3">Health Checks</Text>
-          <Text><span style={{ color: 'var(--pf-global--Color--200)' }}>URL not configured — set cluster domain in Cluster Settings.</span></Text>
+          <Text component="h3">ヘルスチェック</Text>
+          <Text><span style={{ color: 'var(--pf-global--Color--200)' }}>URL がありません。クラスタの設定でドメインを登録してください。</span></Text>
         </TextContent>
       );
     }
@@ -742,8 +553,8 @@ export class SystemComponents extends React.Component<{}, State> {
     if (checks.length === 0) {
       return (
         <TextContent>
-          <Text component="h3">Health Checks</Text>
-          <Text>{status === 'DOWN' ? <Label color="red" isCompact><ExclamationTriangleIcon /> DOWN</Label> : raw || 'No data'}</Text>
+          <Text component="h3">ヘルスチェック</Text>
+          <Text>{status === 'DOWN' ? <Label color="red" isCompact><ExclamationTriangleIcon /> DOWN</Label> : raw || 'データがありません'}</Text>
         </TextContent>
       );
     }
@@ -753,7 +564,7 @@ export class SystemComponents extends React.Component<{}, State> {
     return (
       <Stack hasGutter>
         <StackItem>
-          <TextContent><Text component="h3">Health Checks</Text></TextContent>
+          <TextContent><Text component="h3">ヘルスチェック</Text></TextContent>
         </StackItem>
         <StackItem>
           <DataList aria-label="health checks" isCompact>
@@ -814,16 +625,12 @@ export class SystemComponents extends React.Component<{}, State> {
       if (b >= 1048576) return `${(b / 1048576).toFixed(0)} MB`;
       return `${(b / 1024).toFixed(0)} KB`;
     };
-    const fmtUptime = (s: number) => {
-      if (s < 60) return `${Math.floor(s)}s`;
-      if (s < 3600) return `${Math.floor(s / 60)}m`;
-      return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-    };
+    const fmtUptime = formatSeconds;
 
     if (healthStatus === 'CHECKING') {
       return (
         <TextContent>
-          <Text component="h3">Resource Metrics</Text>
+          <Text component="h3">JVM の情報</Text>
           <Spinner size="sm" />
         </TextContent>
       );
@@ -833,13 +640,13 @@ export class SystemComponents extends React.Component<{}, State> {
       const { serviceMetricsError } = this.state;
       return (
         <TextContent>
-          <Text component="h3">Resource Metrics</Text>
+          <Text component="h3">JVM の情報</Text>
           <Text><span style={{ color: 'var(--pf-global--Color--200)' }}>
             {healthStatus === 'UNKNOWN'
-              ? 'URL not configured — set cluster domain in Cluster Settings.'
+              ? 'URL がありません。クラスタの設定でドメインを登録してください。'
               : serviceMetricsError
-              ? `Query error: ${serviceMetricsError}`
-              : 'No metrics data available.'}
+              ? `問い合わせに失敗しました: ${serviceMetricsError}`
+              : 'メトリクスがありません。'}
           </span></Text>
         </TextContent>
       );
@@ -848,7 +655,7 @@ export class SystemComponents extends React.Component<{}, State> {
     if (m.error) {
       return (
         <TextContent>
-          <Text component="h3">Resource Metrics</Text>
+          <Text component="h3">JVM の情報</Text>
           <Text><span style={{ color: 'var(--pf-global--Color--200)' }}>{m.error}</span></Text>
         </TextContent>
       );
@@ -865,22 +672,16 @@ export class SystemComponents extends React.Component<{}, State> {
     return (
       <Stack hasGutter>
         <StackItem>
-          <TextContent><Text component="h3">Resource Metrics</Text></TextContent>
+          <TextContent><Text component="h3">JVM の情報</Text></TextContent>
         </StackItem>
         <StackItem>
           <DescriptionList isHorizontal isCompact>
             <DescriptionListGroup>
-              <DescriptionListTerm>Pod Status</DescriptionListTerm>
-              <DescriptionListDescription>
-                <Label color="green" isCompact><CheckCircleIcon /> Running</Label>
-              </DescriptionListDescription>
-            </DescriptionListGroup>
-            <DescriptionListGroup>
-              <DescriptionListTerm>Uptime</DescriptionListTerm>
+              <DescriptionListTerm>稼働時間</DescriptionListTerm>
               <DescriptionListDescription>{fmtUptime(m.uptimeSeconds)}</DescriptionListDescription>
             </DescriptionListGroup>
             <DescriptionListGroup>
-              <DescriptionListTerm>Threads</DescriptionListTerm>
+              <DescriptionListTerm>スレッド数</DescriptionListTerm>
               <DescriptionListDescription>{m.liveThreads}</DescriptionListDescription>
             </DescriptionListGroup>
           </DescriptionList>
@@ -980,16 +781,15 @@ export class SystemComponents extends React.Component<{}, State> {
                     {REPOS[key].desc}
                   </small>
                 </FlexItem>
-                {this.ghBadge(key)}
-              </Flex>
+                      </Flex>
             </DataListCell>,
             <DataListCell key="chart" width={3}>{chartContent}</DataListCell>,
             <DataListAction key="action" id={`${key}-action`} aria-label={`${key} actions`} aria-labelledby={key}>
               <Stack>
                 <StackItem>
                   <Button variant={ButtonVariant.secondary}
-                    onClick={() => this.openDrawer(key, `${label} Details`, detailContent)}>
-                    Detail
+                    onClick={() => this.openDrawer(key, `${label} の詳細`, detailContent)}>
+                    詳細
                   </Button>
                 </StackItem>
               </Stack>
@@ -1049,52 +849,52 @@ export class SystemComponents extends React.Component<{}, State> {
         onSelectDataListItem={id => this.setState({ selectedDataListItemId: id })}
       >
         {this.componentRow('Web',
-          this.commitChart('Web'),
+          this.podSummary('Web'),
           this.repoDetail('Web'))}
 
         {this.componentRow('Counter',
-          this.commitChart('Counter'),
+          this.podSummary('Counter'),
           this.repoDetail('Counter'))}
 
         {this.componentRow('QDCA10',
-          this.commitChart('QDCA10'),
+          this.podSummary('QDCA10'),
           this.repoDetail('QDCA10', this.inventoryDetail(droneItems)))}
 
         {this.componentRow('QDCA10Pro',
-          this.commitChart('QDCA10Pro'),
+          this.podSummary('QDCA10Pro'),
           this.repoDetail('QDCA10Pro', this.inventoryDetail(droneItems)))}
 
         {this.componentRow('Inventory',
           <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
             {inventoryLoading ? <Spinner size="md" /> : inventorySummary}
-            {this.commitChart('Inventory')}
+            {this.podSummary('Inventory')}
           </div>,
           this.repoDetail('Inventory', this.inventoryDetail(inventory)))}
 
         {this.componentRow('ProductionControl',
-          this.commitChart('ProductionControl'),
+          this.podSummary('ProductionControl'),
           this.repoDetail('ProductionControl'))}
 
         {this.componentRow('Homeoffice',
-          this.commitChart('Homeoffice'),
+          this.podSummary('Homeoffice'),
           this.repoDetail('Homeoffice',
             <TextContent>
-              <Text component="h3">GraphQL Backend</Text>
-              <Text>Status: {backendHealth === 'ok' ? '✅ Responding' : backendHealth === 'error' ? '❌ No response' : '⏳ Checking'}</Text>
+              <Text component="h3">GraphQL バックエンド</Text>
+              <Text>状態: {backendHealth === 'ok' ? '✅ 応答あり' : backendHealth === 'error' ? '❌ 応答なし' : '⏳ 確認中'}</Text>
             </TextContent>
           ))}
 
         {this.componentRow('HomeofficUI',
-          this.commitChart('HomeofficUI'),
+          this.podSummary('HomeofficUI'),
           this.repoDetail('HomeofficUI',
             <TextContent>
-              <Text component="h3">This Application</Text>
-              <Text>The dashboard is visible — service is running.</Text>
+              <Text component="h3">この画面</Text>
+              <Text>この画面が表示できているので、サービスは動いています。</Text>
             </TextContent>
           ))}
 
         {this.componentRow('CustomerUI',
-          this.commitChart('CustomerUI'),
+          this.podSummary('CustomerUI'),
           this.repoDetail('CustomerUI'))}
       </DataList>
     );
@@ -1103,8 +903,8 @@ export class SystemComponents extends React.Component<{}, State> {
       <React.Fragment>
         <PageSection variant={PageSectionVariants.light}>
           <TextContent>
-            <Text component="h1">System Components</Text>
-            <Text component="p">Status, inventory levels, and 6-month commit activity per microservice</Text>
+            <Text component="h1">システム</Text>
+            <Text component="p">サービスごとの Pod の状態、再起動の回数、起動時間、CPU、メモリ</Text>
           </TextContent>
         </PageSection>
         <Divider component="div" />

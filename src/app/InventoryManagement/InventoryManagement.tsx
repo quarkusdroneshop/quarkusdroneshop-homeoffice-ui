@@ -20,7 +20,7 @@ const InventoryManagement: React.FunctionComponent = () => {
   const [rows, setRows] = React.useState<StockRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [kind, setKind] = React.useState<Kind>('part');
+  const [kind, setKind] = React.useState<Kind>('item');
   const [category, setCategory] = React.useState(ALL);
   const [search, setSearch] = React.useState('');
   const [selected, setSelected] = React.useState<string | null>(null);
@@ -116,8 +116,8 @@ const InventoryManagement: React.FunctionComponent = () => {
       {error && <Alert variant="danger" isInline title={`在庫を取得できません: ${error}`} />}
       {notice && <Alert variant={notice.variant} isInline title={notice.message} />}
       <div className="ho-chips">
-        {chip('パーツ', kind === 'part', () => changeKind('part'))}
         {chip('機材', kind === 'item', () => changeKind('item'))}
+        {chip('パーツ', kind === 'part', () => changeKind('part'))}
       </div>
       <div className="ho-chips">
         {[ALL, SHORT, ...(kind === 'part' ? Array.from(new Set(ofKind.map((r) => r.category))) : [])]

@@ -98,6 +98,28 @@ class GeneralSettingsPage extends React.Component<{}, State> {
       });
   }
 
+  relatedLinks() {
+    const { clusterDomains, serviceCluster } = this.context.settings;
+    const links = [
+      { key: 'CustomerUI', label: 'Customer UI (顧客の画面)', host: 'homecustomer-ui-quarkusdroneshop-demo', path: '/', cluster: 'c-cluster' },
+      { key: 'ProductionControl', label: '生産管理の画面', host: 'production-control-quarkusdroneshop-demo', path: '/admin', cluster: 'b-cluster' },
+    ] as const;
+    return (
+      <ul>
+        {links.map(link => {
+          const domain = clusterDomains[serviceCluster[link.key] ?? link.cluster];
+          return (
+            <li key={link.key} style={{ marginBottom: '8px' }}>
+              {domain
+                ? <a href={`https://${link.host}.${domain}${link.path}`} target="_blank" rel="noreferrer">{link.label}</a>
+                : <span>{link.label} — クラスタの設定でドメインを登録してください</span>}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   render() {
     const {
       pollingInterval, alertThreshold, saved,
@@ -108,8 +130,8 @@ class GeneralSettingsPage extends React.Component<{}, State> {
       <React.Fragment>
         <PageSection variant={PageSectionVariants.light}>
           <TextContent>
-            <Text component="h1">General Settings</Text>
-            <Text component="p">Configure polling interval, inventory alert threshold, and data management.</Text>
+            <Text component="h1">一般の設定</Text>
+            <Text component="p">画面の更新間隔、残りわずかの基準、データの管理を設定します。</Text>
           </TextContent>
         </PageSection>
 
@@ -117,12 +139,12 @@ class GeneralSettingsPage extends React.Component<{}, State> {
 
         <PageSection variant={PageSectionVariants.default}>
           {saved && (
-            <Alert variant="success" title="Settings saved" style={{ marginBottom: '16px' }} />
+            <Alert variant="success" title="設定を保存しました" style={{ marginBottom: '16px' }} />
           )}
           {resetSuccess && (
             <Alert
               variant="success"
-              title="Data Reset Complete"
+              title="データを消しました"
               actionClose={<AlertActionCloseButton onClose={() => this.setState({ resetSuccess: null })} />}
               style={{ marginBottom: '16px' }}
             >
@@ -132,7 +154,7 @@ class GeneralSettingsPage extends React.Component<{}, State> {
           {resetError && (
             <Alert
               variant="danger"
-              title="Data Reset Failed"
+              title="データを消せませんでした"
               actionClose={<AlertActionCloseButton onClose={() => this.setState({ resetError: null })} />}
               style={{ marginBottom: '16px' }}
             >
@@ -140,15 +162,21 @@ class GeneralSettingsPage extends React.Component<{}, State> {
             </Alert>
           )}
 
+          {/* 関連する画面 */}
+          <Card style={{ marginBottom: '24px' }}>
+            <CardTitle>関連する画面</CardTitle>
+            <CardBody>{this.relatedLinks()}</CardBody>
+          </Card>
+
           {/* Data Fetching */}
           <Card style={{ marginBottom: '24px' }}>
-            <CardTitle>Data Fetching</CardTitle>
+            <CardTitle>データの取得</CardTitle>
             <CardBody>
               <Form>
                 <FormGroup
-                  label={`Polling Interval: ${pollingInterval} sec`}
+                  label={`更新間隔: ${pollingInterval} 秒`}
                   fieldId="polling-interval"
-                  helperText="Auto-refresh interval for Dashboard and Order Board data (1–60 sec)"
+                  helperText="ダッシュボードと注文ボードを自動で更新する間隔です (1〜60 秒)"
                 >
                   <Slider
                     id="polling-interval"
@@ -182,12 +210,12 @@ class GeneralSettingsPage extends React.Component<{}, State> {
                 </FormGroup>
 
                 <ActionGroup>
-                  <Button variant="primary" onClick={this.handleSave}>Save</Button>
+                  <Button variant="primary" onClick={this.handleSave}>保存</Button>
                   <Button
                     variant="link"
                     onClick={() => this.setState({ pollingInterval: 3, alertThreshold: 20 })}
                   >
-                    Reset to Defaults
+                    初期値に戻す
                   </Button>
                 </ActionGroup>
               </Form>
@@ -199,16 +227,16 @@ class GeneralSettingsPage extends React.Component<{}, State> {
             <CardTitle>
               <span style={{ color: '#c9190b', fontWeight: 700 }}>
                 <ExclamationTriangleIcon style={{ marginRight: '8px' }} />
-                Data Reset
+                データの削除
               </span>
             </CardTitle>
             <CardBody>
               <TextContent style={{ marginBottom: '16px' }}>
                 <Text component="p">
-                  Deletes all order data from the database. This action cannot be undone.
+                  データベースの注文データをすべて消します。元に戻せません。
                 </Text>
                 <Text component="small" style={{ color: 'var(--pf-global--Color--200)' }}>
-                  Targets: orders / lineItems / storeServerSales / productSales / productItemSales / averageOrderUpTime
+                  対象: orders / lineItems / storeServerSales / productSales / productItemSales / averageOrderUpTime
                 </Text>
               </TextContent>
               <Button
@@ -217,7 +245,7 @@ class GeneralSettingsPage extends React.Component<{}, State> {
                 isDisabled={resetting}
                 onClick={() => this.setState({ resetModalOpen: true })}
               >
-                {resetting ? 'Resetting...' : 'Reset Data'}
+                {resetting ? '削除中…' : 'データを消す'}
               </Button>
             </CardBody>
           </Card>
@@ -226,7 +254,7 @@ class GeneralSettingsPage extends React.Component<{}, State> {
         {/* Confirmation Modal */}
         <Modal
           variant={ModalVariant.small}
-          title="Confirm Data Reset"
+          title="データの削除の確認"
           titleIconVariant="warning"
           isOpen={resetModalOpen}
           onClose={() => this.setState({ resetModalOpen: false })}
@@ -236,23 +264,23 @@ class GeneralSettingsPage extends React.Component<{}, State> {
               variant="danger"
               onClick={this.handleReset}
             >
-              Reset
+              削除する
             </Button>,
             <Button
               key="cancel"
               variant="link"
               onClick={() => this.setState({ resetModalOpen: false })}
             >
-              Cancel
+              キャンセル
             </Button>,
           ]}
         >
           <TextContent>
             <Text component="p">
-              <strong>All order data will be permanently deleted.</strong>
+              <strong>注文データはすべて完全に消えます。</strong>
             </Text>
             <Text component="p">
-              This action cannot be undone. Are you sure?
+              元に戻せません。よろしいですか?
             </Text>
           </TextContent>
         </Modal>

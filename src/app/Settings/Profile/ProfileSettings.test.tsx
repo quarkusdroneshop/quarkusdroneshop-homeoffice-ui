@@ -15,17 +15,17 @@ beforeEach(() => localStorage.clear());
 describe('ProfileSettings コンポーネント', () => {
   test('ページタイトルが表示される', () => {
     renderPage();
-    expect(screen.getByRole('heading', { name: 'Profile Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'プロフィールの設定' })).toBeInTheDocument();
   });
 
   test('サイト選択フォームが表示される', () => {
     renderPage();
-    expect(screen.getByText('Active Site')).toBeInTheDocument();
+    expect(screen.getByText('表示するサイト')).toBeInTheDocument();
   });
 
   test('保存ボタンが表示される', () => {
     renderPage();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '保存' })).toBeInTheDocument();
   });
 
   test('デフォルト選択が "All Sites" である', () => {
