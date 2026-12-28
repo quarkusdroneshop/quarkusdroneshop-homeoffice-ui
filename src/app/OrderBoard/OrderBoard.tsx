@@ -15,7 +15,6 @@ import {
 import { gql } from "@apollo/client";
 import client from "src/apolloclient";
 import { SettingsContext } from "../utils/SettingsContext";
-import { FailedOrdersSummary } from "./FailedOrdersSummary";
 import { PageHeader } from "../utils/PageHeader";
 
 const GET_LIVE_ORDERS = gql`
@@ -230,7 +229,7 @@ export class OrderBoard extends React.Component<{}, State> {
       <React.Fragment>
         <PageHeader
           title="注文ボード"
-          description={`進行中の注文と失敗した注文を表示します。進行中の注文は自動で更新します (直近 ${MAX_ORDERS} 件)`}
+          description={`進行中の注文は自動で更新します (直近 ${MAX_ORDERS} 件)`}
         />
         <PageSection variant={PageSectionVariants.default}>
           {error && (
@@ -299,7 +298,6 @@ export class OrderBoard extends React.Component<{}, State> {
             </table>
           </div>
         </PageSection>
-        <FailedOrdersSummary />
       </React.Fragment>
     );
   }

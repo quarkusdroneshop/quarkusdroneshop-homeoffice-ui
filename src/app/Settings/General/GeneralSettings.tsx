@@ -2,8 +2,6 @@ import * as React from "react";
 import {
   PageSection,
   PageSectionVariants,
-  TextContent,
-  Text,
   Card,
   CardBody,
   CardTitle,
@@ -13,34 +11,15 @@ import {
   ActionGroup,
   Button,
   Alert,
-  AlertActionCloseButton,
-  Modal,
-  ModalVariant,
-  Spinner,
 } from "@patternfly/react-core";
-import ExclamationTriangleIcon from "@patternfly/react-icons/dist/js/icons/exclamation-triangle-icon";
-import { gql } from "@apollo/client";
-import client from "src/apolloclient";
 import { SettingsContext } from "../../utils/SettingsContext";
 import { PageHeader } from "../../utils/PageHeader";
-
-const RESET_DATA = gql`
-  mutation ResetData {
-    resetData {
-      success
-      message
-    }
-  }
-`;
+import { DataResetCard } from "./DataResetCard";
 
 type State = {
   pollingInterval: number;
   alertThreshold: number;
   saved: boolean;
-  resetModalOpen: boolean;
-  resetting: boolean;
-  resetSuccess: string | null;
-  resetError: string | null;
 };
 
 class GeneralSettingsPage extends React.Component<{}, State> {
@@ -53,13 +32,8 @@ class GeneralSettingsPage extends React.Component<{}, State> {
       pollingInterval: 3,
       alertThreshold: 20,
       saved: false,
-      resetModalOpen: false,
-      resetting: false,
-      resetSuccess: null,
-      resetError: null,
     };
     this.handleSave = this.handleSave.bind(this);
-    this.handleReset = this.handleReset.bind(this);
   }
 
   componentDidMount() {
@@ -81,32 +55,12 @@ class GeneralSettingsPage extends React.Component<{}, State> {
     setTimeout(() => this.setState({ saved: false }), 3000);
   }
 
-  handleReset() {
-    this.setState({ resetting: true, resetModalOpen: false });
-    client
-      .mutate({ mutation: RESET_DATA })
-      .then((res) => {
-        const result = res?.data?.resetData;
-        if (result?.success) {
-          this.setState({ resetting: false, resetSuccess: result.message });
-        } else {
-          this.setState({
-            resetting: false,
-            resetError: result?.message ?? "リセットに失敗しました",
-          });
-        }
-      })
-      .catch((err) => {
-        this.setState({ resetting: false, resetError: String(err) });
-      });
-  }
-
   relatedLinks() {
     const { clusterDomains, serviceCluster } = this.context.settings;
     const links = [
       {
         key: "CustomerUI",
-        label: "Customer UI (顧客の画面)",
+        label: "顧客360の画面",
         host: "homecustomer-ui-quarkusdroneshop-demo",
         path: "/",
         cluster: "c-cluster",
@@ -147,15 +101,7 @@ class GeneralSettingsPage extends React.Component<{}, State> {
   }
 
   render() {
-    const {
-      pollingInterval,
-      alertThreshold,
-      saved,
-      resetModalOpen,
-      resetting,
-      resetSuccess,
-      resetError,
-    } = this.state;
+    const { pollingInterval, alertThreshold, saved } = this.state;
 
     return (
       <React.Fragment>
@@ -172,35 +118,6 @@ class GeneralSettingsPage extends React.Component<{}, State> {
               style={{ marginBottom: "16px" }}
             />
           )}
-          {resetSuccess && (
-            <Alert
-              variant="success"
-              title="データを消しました"
-              actionClose={
-                <AlertActionCloseButton
-                  onClose={() => this.setState({ resetSuccess: null })}
-                />
-              }
-              style={{ marginBottom: "16px" }}
-            >
-              {resetSuccess}
-            </Alert>
-          )}
-          {resetError && (
-            <Alert
-              variant="danger"
-              title="データを消せませんでした"
-              actionClose={
-                <AlertActionCloseButton
-                  onClose={() => this.setState({ resetError: null })}
-                />
-              }
-              style={{ marginBottom: "16px" }}
-            >
-              {resetError}
-            </Alert>
-          )}
-
           {/* 関連する画面 */}
           <Card style={{ marginBottom: "24px" }}>
             <CardTitle>関連する画面</CardTitle>
@@ -269,66 +186,8 @@ class GeneralSettingsPage extends React.Component<{}, State> {
             </CardBody>
           </Card>
 
-          {/* Data Reset */}
-          <Card style={{ borderLeft: "4px solid #c9190b" }}>
-            <CardTitle>
-              <span style={{ color: "#c9190b", fontWeight: 700 }}>
-                <ExclamationTriangleIcon style={{ marginRight: "8px" }} />
-                データの削除
-              </span>
-            </CardTitle>
-            <CardBody>
-              <TextContent style={{ marginBottom: "16px" }}>
-                <Text component="p">
-                  データベースの注文データをすべて消します。元に戻せません。
-                </Text>
-                <Text
-                  component="small"
-                  style={{ color: "var(--pf-global--Color--200)" }}
-                >
-                  対象: orders / lineItems / storeServerSales / productSales /
-                  productItemSales / averageOrderUpTime
-                </Text>
-              </TextContent>
-              <Button
-                variant="danger"
-                isLoading={resetting}
-                isDisabled={resetting}
-                onClick={() => this.setState({ resetModalOpen: true })}
-              >
-                {resetting ? "削除中…" : "データを消す"}
-              </Button>
-            </CardBody>
-          </Card>
+          <DataResetCard />
         </PageSection>
-
-        {/* Confirmation Modal */}
-        <Modal
-          variant={ModalVariant.small}
-          title="データの削除の確認"
-          titleIconVariant="warning"
-          isOpen={resetModalOpen}
-          onClose={() => this.setState({ resetModalOpen: false })}
-          actions={[
-            <Button key="confirm" variant="danger" onClick={this.handleReset}>
-              削除する
-            </Button>,
-            <Button
-              key="cancel"
-              variant="link"
-              onClick={() => this.setState({ resetModalOpen: false })}
-            >
-              キャンセル
-            </Button>,
-          ]}
-        >
-          <TextContent>
-            <Text component="p">
-              <strong>注文データはすべて完全に消えます。</strong>
-            </Text>
-            <Text component="p">元に戻せません。よろしいですか?</Text>
-          </TextContent>
-        </Modal>
       </React.Fragment>
     );
   }

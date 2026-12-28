@@ -19,10 +19,11 @@ import {
 import { SettingsContext, ClusterName } from "../../utils/SettingsContext";
 import { PageHeader } from "../../utils/PageHeader";
 
-const CLUSTER_COLORS: Record<ClusterName, "purple" | "cyan" | "orange"> = {
+const CLUSTER_COLORS: Record<ClusterName, "purple" | "cyan" | "orange" | "green"> = {
   "a-cluster": "purple",
   "b-cluster": "cyan",
   "c-cluster": "orange",
+  "f-cluster": "green",
 };
 
 /** Extract a short identifier from a domain string.
@@ -74,7 +75,7 @@ class ProfileSettingsPage extends React.Component<{}, State> {
 
   buildSiteOptions() {
     const { clusterDomains } = this.context.settings;
-    const clusters: ClusterName[] = ["a-cluster", "b-cluster", "c-cluster"];
+    const clusters: ClusterName[] = ["a-cluster", "b-cluster", "c-cluster", "f-cluster"];
     return [
       { key: "all", label: "All Sites", cluster: null as ClusterName | null },
       ...clusters.map((c) => ({

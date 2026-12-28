@@ -198,6 +198,13 @@ const REPOS: Record<
     cluster: "c-cluster",
     routePrefix: "homecustomer-ui-quarkusdroneshop-demo",
   },
+  Factory: {
+    repo: "quarkusdroneshop/quarkusdroneshop-factory",
+    label: "Factory",
+    desc: "工場の工程 (出庫、搬送、加工、仕分け) の実行",
+    cluster: "f-cluster",
+    routePrefix: "factory-quarkusdroneshop-demo",
+  },
 };
 
 const GET_POD_STATUSES = gql`
@@ -1003,7 +1010,9 @@ export class SystemComponents extends React.Component<{}, State> {
         ? "purple"
         : cluster === "c-cluster"
           ? "orange"
-          : "cyan";
+          : cluster === "f-cluster"
+            ? "green"
+            : "cyan";
     return (
       <Label
         color={color}
@@ -1214,6 +1223,11 @@ export class SystemComponents extends React.Component<{}, State> {
           "CustomerUI",
           this.podSummary("CustomerUI"),
           this.repoDetail("CustomerUI"),
+        )}
+        {this.componentRow(
+          "Factory",
+          this.podSummary("Factory"),
+          this.repoDetail("Factory"),
         )}
       </DataList>
     );

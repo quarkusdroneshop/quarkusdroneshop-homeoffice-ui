@@ -27,12 +27,13 @@ import {
 import { SettingsContext, ClusterName } from "../../utils/SettingsContext";
 import { PageHeader } from "../../utils/PageHeader";
 
-const CLUSTER_OPTIONS: ClusterName[] = ["a-cluster", "b-cluster", "c-cluster"];
+const CLUSTER_OPTIONS: ClusterName[] = ["a-cluster", "b-cluster", "c-cluster", "f-cluster"];
 
-const CLUSTER_COLORS: Record<ClusterName, "purple" | "cyan" | "orange"> = {
+const CLUSTER_COLORS: Record<ClusterName, "purple" | "cyan" | "orange" | "green"> = {
   "a-cluster": "purple",
   "b-cluster": "cyan",
   "c-cluster": "orange",
+  "f-cluster": "green",
 };
 
 const SERVICE_LABELS: Record<string, string> = {
@@ -45,6 +46,7 @@ const SERVICE_LABELS: Record<string, string> = {
   Homeoffice: "Homeoffice",
   HomeofficUI: "Homeoffice UI",
   CustomerUI: "Customer UI",
+  Factory: "Factory",
 };
 
 const ROUTE_PREFIXES: Record<string, string> = {
@@ -57,6 +59,7 @@ const ROUTE_PREFIXES: Record<string, string> = {
   Homeoffice: "homeoffice-backend-quarkusdroneshop-demo",
   HomeofficUI: "homeoffice-ui-quarkusdroneshop-demo",
   CustomerUI: "homecustomer-ui-quarkusdroneshop-demo",
+  Factory: "factory-quarkusdroneshop-demo",
 };
 
 interface State {
@@ -74,7 +77,7 @@ class ClusterSettingsPage extends React.Component<{}, State> {
   constructor(props: {}) {
     super(props);
     this.state = {
-      domains: { "a-cluster": "", "b-cluster": "", "c-cluster": "" },
+      domains: { "a-cluster": "", "b-cluster": "", "c-cluster": "", "f-cluster": "" },
       serviceCluster: {},
       openSelect: null,
       saving: false,

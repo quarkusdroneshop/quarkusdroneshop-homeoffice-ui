@@ -8,12 +8,13 @@ export interface VisibleSections {
   inventory: boolean;
 }
 
-export type ClusterName = 'a-cluster' | 'b-cluster' | 'c-cluster';
+export type ClusterName = 'a-cluster' | 'b-cluster' | 'c-cluster' | 'f-cluster';
 
 export interface ClusterDomains {
   'a-cluster': string;
   'b-cluster': string;
   'c-cluster': string;
+  'f-cluster': string;
 }
 
 /** key = REPOS key (Web, Counter, ...), value = cluster name */
@@ -44,6 +45,7 @@ export const defaultSettings: AppSettings = {
     'a-cluster': '',
     'b-cluster': '',
     'c-cluster': '',
+    'f-cluster': '',
   },
   serviceCluster: {
     Web:         'a-cluster',
@@ -55,6 +57,7 @@ export const defaultSettings: AppSettings = {
     Homeoffice:  'c-cluster',
     HomeofficUI: 'c-cluster',
     CustomerUI:  'c-cluster',
+    Factory:     'f-cluster',
   },
 };
 

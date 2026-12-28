@@ -30,7 +30,6 @@ describe('OrderBoard コンポーネント', () => {
       data: {
         liveOrders: [{ orderId: 'abcdef12-0000', name: 'taro', item: 'QDC_A101', status: 'IN_QUEUE', createdAt: new Date().toISOString() }],
         orderStages: [{ orderId: 'abcdef12-0000', stage: 'TRANSPORT' }],
-        failedOrders: [],
       },
     });
     await act(async () => { renderOrderBoard(); });
@@ -55,17 +54,5 @@ describe('OrderBoard コンポーネント', () => {
       // PatternFly の Alert は role="alert" を持たないため、表示されるエラー文言で確かめる
       expect(screen.getByText(/GraphQL unavailable/)).toBeInTheDocument();
     });
-  });
-
-  test('失敗した注文の欄を表示する', async () => {
-    (mockClient.query as jest.Mock).mockResolvedValue({
-      data: {
-        liveOrders: [],
-        failedOrders: [{ orderId: 'ORD-F01', name: 'hanako', item: 'QDC_A101', failedAt: '2026-12-28T00:00:00Z', verdict: 'INCOMPLETE', status: 'FAILED' }],
-      },
-    });
-    await act(async () => { renderOrderBoard(); });
-    expect(await screen.findByText('hanako')).toBeInTheDocument();
-    expect(screen.getByText('未完了')).toBeInTheDocument();
   });
 });

@@ -47,9 +47,9 @@ describe('SystemComponents コンポーネント', () => {
     expect(screen.getByText('バックエンドの GraphQL API')).toBeInTheDocument();
   });
 
-  test('Detail ボタンが、行の数だけ (9 つ) 表示される', () => {
+  test('Detail ボタンが、行の数だけ (10 個) 表示される', () => {
     render(<SystemComponents />);
-    expect(screen.getAllByRole('button', { name: '詳細' })).toHaveLength(9);
+    expect(screen.getAllByRole('button', { name: '詳細' })).toHaveLength(10);
   });
 
   test('ヘルスチェックに失敗しても、画面が表示される', () => {
