@@ -38,9 +38,10 @@ describe('App — レイアウトとナビゲーション', () => {
     expect(screen.getByRole('heading', { name: 'ダッシュボード' })).toBeInTheDocument();
   });
 
-  test('失敗した注文は注文ボードのページから開ける', () => {
+  // サブメニューは画面の見出しの下に出るので、画面の読み込みを待つ
+  test('失敗した注文は注文ボードのページから開ける', async () => {
     renderApp('/orderboard');
-    expect(screen.getByRole('link', { name: '失敗した注文' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '失敗した注文' })).toBeInTheDocument();
   });
 
   test('バージョン番号が表示される', () => {

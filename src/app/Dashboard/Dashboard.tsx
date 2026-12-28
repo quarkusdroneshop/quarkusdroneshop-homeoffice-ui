@@ -1,9 +1,7 @@
-import * as React from 'react';
+import * as React from "react";
 import {
   PageSection,
   PageSectionVariants,
-  Text,
-  TextContent,
   Divider,
   Stack,
   StackItem,
@@ -12,21 +10,19 @@ import {
   Flex,
   FlexItem,
   Level,
-  LevelItem
-} from '@patternfly/react-core';
+  LevelItem,
+} from "@patternfly/react-core";
 
-import {
-  CheckCircleIcon,
-  MinusCircleIcon,
-} from '@patternfly/react-icons';
+import { CheckCircleIcon, MinusCircleIcon } from "@patternfly/react-icons";
 
-import { ItemSalesChart } from './ItemSalesChart';
-import { ItemSalesTrendsChart } from './ItemSalesTrendsChart';
-import { StoreSalesChart } from './StoreSalesChart';
-import { AverageOrderTimeChart } from './AverageOrderTimeChart';
-import { MockerSwitch } from './MockerSwitch';
-import { Overview } from './Overview';
-import { SettingsContext, VisibleSections } from '../utils/SettingsContext';
+import { ItemSalesChart } from "./ItemSalesChart";
+import { ItemSalesTrendsChart } from "./ItemSalesTrendsChart";
+import { StoreSalesChart } from "./StoreSalesChart";
+import { AverageOrderTimeChart } from "./AverageOrderTimeChart";
+import { MockerSwitch } from "./MockerSwitch";
+import { Overview } from "./Overview";
+import { SettingsContext, VisibleSections } from "../utils/SettingsContext";
+import { PageHeader } from "../utils/PageHeader";
 
 export class Dashboard extends React.Component {
   static contextType = SettingsContext;
@@ -36,17 +32,14 @@ export class Dashboard extends React.Component {
     const { settings, toggleSection } = this.context;
     const { visibleSections } = settings;
 
-    const sectionLabel = (
-      key: keyof VisibleSections,
-      display: string
-    ) => {
+    const sectionLabel = (key: keyof VisibleSections, display: string) => {
       const on = visibleSections[key];
       return (
         <Label
           icon={on ? <CheckCircleIcon /> : <MinusCircleIcon />}
-          color={on ? 'green' : 'grey'}
+          color={on ? "green" : "grey"}
           onClick={() => toggleSection(key)}
-          style={{ cursor: 'pointer' }}
+          style={{ cursor: "pointer" }}
         >
           {display}
         </Label>
@@ -55,29 +48,24 @@ export class Dashboard extends React.Component {
 
     return (
       <div className="ocp-dashboard">
-        {/* ヘッダーセクション */}
-        <PageSection variant={PageSectionVariants.light} className="ocp-page-header">
+        <PageHeader
+          title="ダッシュボード"
+          description="直近 24 時間の注文と、対応が必要な在庫をまとめて表示します"
+        />
+        <PageSection>
           <Level hasGutter>
-            <LevelItem>
-              <TextContent>
-                <Text component="h1">ダッシュボード</Text>
-              </TextContent>
-            </LevelItem>
-
             <LevelItem>
               <MockerSwitch />
             </LevelItem>
 
             <LevelItem>
               <LabelGroup categoryName="Display">
-                {sectionLabel('orderUp', 'OrderUp')}
-                {sectionLabel('sales', 'Sales')}
+                {sectionLabel("orderUp", "OrderUp")}
+                {sectionLabel("sales", "Sales")}
               </LabelGroup>
             </LevelItem>
           </Level>
         </PageSection>
-
-        <Divider component="div" />
 
         {/* 数値と要対応 */}
         {visibleSections.inventory && <Overview />}
@@ -97,7 +85,7 @@ export class Dashboard extends React.Component {
         {/* 商品チャート */}
         {visibleSections.sales && (
           <PageSection variant={PageSectionVariants.default}>
-            <Flex style={{ gap: '24px', flexWrap: 'wrap' }}>
+            <Flex style={{ gap: "24px", flexWrap: "wrap" }}>
               <FlexItem>
                 <ItemSalesChart />
               </FlexItem>

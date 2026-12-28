@@ -1,10 +1,7 @@
-import * as React from 'react';
+import * as React from "react";
 import {
   PageSection,
   PageSectionVariants,
-  TextContent,
-  Text,
-  Divider,
   Card,
   CardBody,
   CardTitle,
@@ -26,39 +23,40 @@ import {
   DataListItemCells,
   DataListCell,
   Spinner,
-} from '@patternfly/react-core';
-import { SettingsContext, ClusterName } from '../../utils/SettingsContext';
+} from "@patternfly/react-core";
+import { SettingsContext, ClusterName } from "../../utils/SettingsContext";
+import { PageHeader } from "../../utils/PageHeader";
 
-const CLUSTER_OPTIONS: ClusterName[] = ['a-cluster', 'b-cluster', 'c-cluster'];
+const CLUSTER_OPTIONS: ClusterName[] = ["a-cluster", "b-cluster", "c-cluster"];
 
-const CLUSTER_COLORS: Record<ClusterName, 'purple' | 'cyan' | 'orange'> = {
-  'a-cluster': 'purple',
-  'b-cluster': 'cyan',
-  'c-cluster': 'orange',
+const CLUSTER_COLORS: Record<ClusterName, "purple" | "cyan" | "orange"> = {
+  "a-cluster": "purple",
+  "b-cluster": "cyan",
+  "c-cluster": "orange",
 };
 
 const SERVICE_LABELS: Record<string, string> = {
-  Web:         'Web',
-  Counter:     'Counter',
-  QDCA10:      'QDCA10',
-  QDCA10Pro:   'QDCA10Pro',
-  Inventory:   'Inventory',
-  ProductionControl: '生産管理',
-  Homeoffice:  'Homeoffice',
-  HomeofficUI: 'Homeoffice UI',
-  CustomerUI:  'Customer UI',
+  Web: "Web",
+  Counter: "Counter",
+  QDCA10: "QDCA10",
+  QDCA10Pro: "QDCA10Pro",
+  Inventory: "Inventory",
+  ProductionControl: "生産管理",
+  Homeoffice: "Homeoffice",
+  HomeofficUI: "Homeoffice UI",
+  CustomerUI: "Customer UI",
 };
 
 const ROUTE_PREFIXES: Record<string, string> = {
-  Web:         'web-quarkusdroneshop-demo',
-  Counter:     'counter-quarkusdroneshop-demo',
-  QDCA10:      'qdca10-quarkusdroneshop-demo',
-  QDCA10Pro:   'qdca10pro-quarkusdroneshop-demo',
-  Inventory:   'inventory-quarkusdroneshop-demo',
-  ProductionControl: 'production-control-quarkusdroneshop-demo',
-  Homeoffice:  'homeoffice-backend-quarkusdroneshop-demo',
-  HomeofficUI: 'homeoffice-ui-quarkusdroneshop-demo',
-  CustomerUI:  'homecustomer-ui-quarkusdroneshop-demo',
+  Web: "web-quarkusdroneshop-demo",
+  Counter: "counter-quarkusdroneshop-demo",
+  QDCA10: "qdca10-quarkusdroneshop-demo",
+  QDCA10Pro: "qdca10pro-quarkusdroneshop-demo",
+  Inventory: "inventory-quarkusdroneshop-demo",
+  ProductionControl: "production-control-quarkusdroneshop-demo",
+  Homeoffice: "homeoffice-backend-quarkusdroneshop-demo",
+  HomeofficUI: "homeoffice-ui-quarkusdroneshop-demo",
+  CustomerUI: "homecustomer-ui-quarkusdroneshop-demo",
 };
 
 interface State {
@@ -76,7 +74,7 @@ class ClusterSettingsPage extends React.Component<{}, State> {
   constructor(props: {}) {
     super(props);
     this.state = {
-      domains: { 'a-cluster': '', 'b-cluster': '', 'c-cluster': '' },
+      domains: { "a-cluster": "", "b-cluster": "", "c-cluster": "" },
       serviceCluster: {},
       openSelect: null,
       saving: false,
@@ -95,9 +93,13 @@ class ClusterSettingsPage extends React.Component<{}, State> {
   }
 
   // DB からのロードが完了したら state を最新値で上書き
-  componentDidUpdate(_prevProps: {}, _prevState: State, prevContext?: React.ContextType<typeof SettingsContext>) {
+  componentDidUpdate(
+    _prevProps: {},
+    _prevState: State,
+    prevContext?: React.ContextType<typeof SettingsContext>,
+  ) {
     const wasLoading = prevContext?.dbLoading;
-    const isLoading  = this.context?.dbLoading;
+    const isLoading = this.context?.dbLoading;
     if (wasLoading && !isLoading) {
       const { settings } = this.context;
       this.setState({
@@ -125,13 +127,13 @@ class ClusterSettingsPage extends React.Component<{}, State> {
   }
 
   setDomain(cluster: ClusterName, value: string) {
-    this.setState(prev => ({
+    this.setState((prev) => ({
       domains: { ...prev.domains, [cluster]: value },
     }));
   }
 
   setServiceCluster(key: string, cluster: ClusterName) {
-    this.setState(prev => ({
+    this.setState((prev) => ({
       serviceCluster: { ...prev.serviceCluster, [key]: cluster },
       openSelect: null,
     }));
@@ -140,8 +142,8 @@ class ClusterSettingsPage extends React.Component<{}, State> {
   buildHealthUrl(key: string): string {
     const { domains, serviceCluster } = this.state;
     const cluster = serviceCluster[key];
-    const domain = cluster ? domains[cluster] : '';
-    if (!domain) return '—';
+    const domain = cluster ? domains[cluster] : "";
+    if (!domain) return "—";
     return `http://${ROUTE_PREFIXES[key]}.${domain}/q/health`;
   }
 
@@ -151,38 +153,58 @@ class ClusterSettingsPage extends React.Component<{}, State> {
 
     return (
       <React.Fragment>
-        <PageSection variant={PageSectionVariants.light}>
-          <TextContent>
-            <Text component="h1">クラスタの設定</Text>
-            <Text component="p">
+        <PageHeader
+          title="クラスタの設定"
+          description={
+            <>
               クラスタごとのドメインと、各サービスを置くクラスタを設定します。
-              ヘルスチェックの URL は <code>http://&#123;route&#125;.&#123;domain&#125;/q/health</code> です。
-            </Text>
-          </TextContent>
-        </PageSection>
-
-        <Divider component="div" />
+              ヘルスチェックの URL は{" "}
+              <code>http://&#123;route&#125;.&#123;domain&#125;/q/health</code>{" "}
+              です。
+            </>
+          }
+        />
 
         <PageSection variant={PageSectionVariants.default}>
           {dbLoading && (
-            <Alert variant="info" title={<><Spinner size="sm" style={{ marginRight: 8 }} />保存した設定を読み込んでいます…</>} style={{ marginBottom: '16px' }} />
+            <Alert
+              variant="info"
+              title={
+                <>
+                  <Spinner size="sm" style={{ marginRight: 8 }} />
+                  保存した設定を読み込んでいます…
+                </>
+              }
+              style={{ marginBottom: "16px" }}
+            />
           )}
           {saved && (
-            <Alert variant="success" title="設定を保存しました" style={{ marginBottom: '16px' }} />
+            <Alert
+              variant="success"
+              title="設定を保存しました"
+              style={{ marginBottom: "16px" }}
+            />
           )}
 
           {/* Cluster Domains */}
-          <Card style={{ marginBottom: '24px' }}>
+          <Card style={{ marginBottom: "24px" }}>
             <CardTitle>クラスタのドメイン</CardTitle>
             <CardBody>
               <Form>
-                {CLUSTER_OPTIONS.map(cluster => (
+                {CLUSTER_OPTIONS.map((cluster) => (
                   <FormGroup
                     key={cluster}
                     label={
-                      <Flex alignItems={{ default: 'alignItemsCenter' }} spaceItems={{ default: 'spaceItemsSm' }}>
+                      <Flex
+                        alignItems={{ default: "alignItemsCenter" }}
+                        spaceItems={{ default: "spaceItemsSm" }}
+                      >
                         <FlexItem>
-                          <Label color={CLUSTER_COLORS[cluster]} isCompact style={{ fontFamily: 'monospace' }}>
+                          <Label
+                            color={CLUSTER_COLORS[cluster]}
+                            isCompact
+                            style={{ fontFamily: "monospace" }}
+                          >
                             {cluster}
                           </Label>
                         </FlexItem>
@@ -206,51 +228,89 @@ class ClusterSettingsPage extends React.Component<{}, State> {
           </Card>
 
           {/* Service Cluster Assignment */}
-          <Card style={{ marginBottom: '24px' }}>
-            <CardTitle>サービスを置くクラスタと、ヘルスチェックの URL</CardTitle>
+          <Card style={{ marginBottom: "24px" }}>
+            <CardTitle>
+              サービスを置くクラスタと、ヘルスチェックの URL
+            </CardTitle>
             <CardBody>
               <DataList aria-label="service cluster assignment" isCompact>
-                {Object.keys(SERVICE_LABELS).map(key => {
-                  const current: ClusterName = serviceCluster[key] ?? 'b-cluster';
+                {Object.keys(SERVICE_LABELS).map((key) => {
+                  const current: ClusterName =
+                    serviceCluster[key] ?? "b-cluster";
                   const isOpen = openSelect === key;
                   return (
                     <DataListItem key={key} id={key}>
                       <DataListItemRow>
-                        <DataListItemCells dataListCells={[
-                          <DataListCell key="name" width={2}>
-                            <Flex alignItems={{ default: 'alignItemsCenter' }} spaceItems={{ default: 'spaceItemsSm' }}>
-                              <FlexItem><strong>{SERVICE_LABELS[key]}</strong></FlexItem>
-                              <FlexItem>
-                                <Label color={CLUSTER_COLORS[current]} isCompact style={{ fontFamily: 'monospace', fontSize: '0.75em' }}>
-                                  {current}
-                                </Label>
-                              </FlexItem>
-                            </Flex>
-                          </DataListCell>,
-                          <DataListCell key="url" width={4}>
-                            <small style={{ color: 'var(--pf-global--Color--200)', fontFamily: 'monospace' }}>
-                              {this.buildHealthUrl(key)}
-                            </small>
-                          </DataListCell>,
-                          <DataListCell key="select" width={1}>
-                            <Select
-                              variant={SelectVariant.single}
-                              isOpen={isOpen}
-                              onToggle={(open) => this.setState({ openSelect: open ? key : null })}
-                              onSelect={(_e, val) => this.setServiceCluster(key, val as ClusterName)}
-                              selections={current}
-                              aria-label={`${key} cluster`}
-                            >
-                              {CLUSTER_OPTIONS.map(c => (
-                                <SelectOption key={c} value={c}>
-                                  <Label color={CLUSTER_COLORS[c]} isCompact style={{ fontFamily: 'monospace', fontSize: '0.75em' }}>
-                                    {c}
+                        <DataListItemCells
+                          dataListCells={[
+                            <DataListCell key="name" width={2}>
+                              <Flex
+                                alignItems={{ default: "alignItemsCenter" }}
+                                spaceItems={{ default: "spaceItemsSm" }}
+                              >
+                                <FlexItem>
+                                  <strong>{SERVICE_LABELS[key]}</strong>
+                                </FlexItem>
+                                <FlexItem>
+                                  <Label
+                                    color={CLUSTER_COLORS[current]}
+                                    isCompact
+                                    style={{
+                                      fontFamily: "monospace",
+                                      fontSize: "0.75em",
+                                    }}
+                                  >
+                                    {current}
                                   </Label>
-                                </SelectOption>
-                              ))}
-                            </Select>
-                          </DataListCell>,
-                        ]} />
+                                </FlexItem>
+                              </Flex>
+                            </DataListCell>,
+                            <DataListCell key="url" width={4}>
+                              <small
+                                style={{
+                                  color: "var(--pf-global--Color--200)",
+                                  fontFamily: "monospace",
+                                }}
+                              >
+                                {this.buildHealthUrl(key)}
+                              </small>
+                            </DataListCell>,
+                            <DataListCell key="select" width={1}>
+                              <Select
+                                variant={SelectVariant.single}
+                                isOpen={isOpen}
+                                onToggle={(open) =>
+                                  this.setState({
+                                    openSelect: open ? key : null,
+                                  })
+                                }
+                                onSelect={(_e, val) =>
+                                  this.setServiceCluster(
+                                    key,
+                                    val as ClusterName,
+                                  )
+                                }
+                                selections={current}
+                                aria-label={`${key} cluster`}
+                              >
+                                {CLUSTER_OPTIONS.map((c) => (
+                                  <SelectOption key={c} value={c}>
+                                    <Label
+                                      color={CLUSTER_COLORS[c]}
+                                      isCompact
+                                      style={{
+                                        fontFamily: "monospace",
+                                        fontSize: "0.75em",
+                                      }}
+                                    >
+                                      {c}
+                                    </Label>
+                                  </SelectOption>
+                                ))}
+                              </Select>
+                            </DataListCell>,
+                          ]}
+                        />
                       </DataListItemRow>
                     </DataListItem>
                   );
@@ -261,15 +321,28 @@ class ClusterSettingsPage extends React.Component<{}, State> {
 
           <ActionGroup>
             <Button
-              variant={saved ? 'primary' : 'primary'}
+              variant={saved ? "primary" : "primary"}
               onClick={this.handleSave}
               isDisabled={saving || saved}
               isLoading={saving}
-              style={saved ? { backgroundColor: 'var(--pf-global--success-color--100)', borderColor: 'var(--pf-global--success-color--100)' } : {}}
+              style={
+                saved
+                  ? {
+                      backgroundColor: "var(--pf-global--success-color--100)",
+                      borderColor: "var(--pf-global--success-color--100)",
+                    }
+                  : {}
+              }
             >
-              {saved ? '保存しました ✓' : saving ? '保存中…' : '保存'}
+              {saved ? "保存しました ✓" : saving ? "保存中…" : "保存"}
             </Button>
-            <Button variant="link" onClick={this.handleRevert} isDisabled={saving}>変更を取り消す</Button>
+            <Button
+              variant="link"
+              onClick={this.handleRevert}
+              isDisabled={saving}
+            >
+              変更を取り消す
+            </Button>
           </ActionGroup>
         </PageSection>
       </React.Fragment>

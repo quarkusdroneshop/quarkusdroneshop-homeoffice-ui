@@ -10,27 +10,27 @@ test.describe('Settings ページ', () => {
 
   test('General Settings ページが表示される', async ({ page }) => {
     await page.goto('/settings/general');
-    await expect(page).toHaveTitle('Quarkus Droneshop | General Settings');
-    await expect(page.getByRole('heading', { name: 'General Settings' })).toBeVisible();
+    await expect(page).toHaveTitle('Quarkus Droneshop | 一般の設定');
+    await expect(page.getByRole('heading', { name: '一般の設定' })).toBeVisible();
   });
 
   test('Profile Settings ページが表示される', async ({ page }) => {
     await page.goto('/settings/profile');
-    await expect(page).toHaveTitle('Quarkus Droneshop | Profile Settings');
-    await expect(page.getByRole('heading', { name: 'Profile Settings' })).toBeVisible();
+    await expect(page).toHaveTitle('Quarkus Droneshop | プロフィールの設定');
+    await expect(page.getByRole('heading', { name: 'プロフィールの設定' })).toBeVisible();
   });
 
   test('ナビから General Settings に遷移できる', async ({ page }) => {
     await openSettings(page);
     await page.getByRole('link', { name: '一般' }).click();
     await expect(page).toHaveURL('/settings/general');
-    await expect(page.getByRole('heading', { name: 'General Settings' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '一般の設定' })).toBeVisible();
   });
 
   test('ナビから Profile Settings に遷移できる', async ({ page }) => {
     await openSettings(page);
     await page.getByRole('link', { name: 'プロフィール' }).click();
     await expect(page).toHaveURL('/settings/profile');
-    await expect(page.getByRole('heading', { name: 'Profile Settings' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'プロフィールの設定' })).toBeVisible();
   });
 });

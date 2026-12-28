@@ -16,9 +16,11 @@ test.describe('ナビゲーション', () => {
   });
 
   test('ナビゲーションメニューが全て表示される', async ({ page }) => {
-    for (const name of ['ダッシュボード', '在庫管理', '注文ボード', 'システム', '設定']) {
+    for (const name of ['ダッシュボード', '在庫管理', '納期遵守', 'システム', '設定']) {
       await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
     }
+    // 注文ボードは、失敗した注文があると件数が付く
+    await expect(page.getByRole('link', { name: /^注文ボード/ })).toBeVisible();
   });
 
   test('ダッシュボードのリンクで "/" に遷移する', async ({ page }) => {
@@ -30,7 +32,7 @@ test.describe('ナビゲーション', () => {
   test('システムのリンクで遷移する', async ({ page }) => {
     await page.getByRole('link', { name: 'システム', exact: true }).click();
     await expect(page).toHaveURL('/systemcomponents');
-    await expect(page.getByText('Home Office')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Homeoffice', exact: true })).toBeVisible();
   });
 
   test('失敗した注文は注文ボードから開く', async ({ page }) => {
@@ -41,10 +43,10 @@ test.describe('ナビゲーション', () => {
 
   test('設定の一般とプロフィールに遷移する', async ({ page }) => {
     await page.getByRole('link', { name: '設定', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'General Settings' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '一般の設定' })).toBeVisible();
     await page.getByRole('link', { name: 'プロフィール' }).click();
     await expect(page).toHaveURL('/settings/profile');
-    await expect(page.getByRole('heading', { name: 'Profile Settings' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'プロフィールの設定' })).toBeVisible();
   });
 
   test('存在しないURLにアクセスすると 404 ページが表示される', async ({ page }) => {

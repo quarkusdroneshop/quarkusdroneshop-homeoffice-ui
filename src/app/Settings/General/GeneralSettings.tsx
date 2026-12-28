@@ -1,10 +1,9 @@
-import * as React from 'react';
+import * as React from "react";
 import {
   PageSection,
   PageSectionVariants,
   TextContent,
   Text,
-  Divider,
   Card,
   CardBody,
   CardTitle,
@@ -18,11 +17,12 @@ import {
   Modal,
   ModalVariant,
   Spinner,
-} from '@patternfly/react-core';
-import ExclamationTriangleIcon from '@patternfly/react-icons/dist/js/icons/exclamation-triangle-icon';
-import { gql } from '@apollo/client';
-import client from 'src/apolloclient';
-import { SettingsContext } from '../../utils/SettingsContext';
+} from "@patternfly/react-core";
+import ExclamationTriangleIcon from "@patternfly/react-icons/dist/js/icons/exclamation-triangle-icon";
+import { gql } from "@apollo/client";
+import client from "src/apolloclient";
+import { SettingsContext } from "../../utils/SettingsContext";
+import { PageHeader } from "../../utils/PageHeader";
 
 const RESET_DATA = gql`
   mutation ResetData {
@@ -85,15 +85,18 @@ class GeneralSettingsPage extends React.Component<{}, State> {
     this.setState({ resetting: true, resetModalOpen: false });
     client
       .mutate({ mutation: RESET_DATA })
-      .then(res => {
+      .then((res) => {
         const result = res?.data?.resetData;
         if (result?.success) {
           this.setState({ resetting: false, resetSuccess: result.message });
         } else {
-          this.setState({ resetting: false, resetError: result?.message ?? 'リセットに失敗しました' });
+          this.setState({
+            resetting: false,
+            resetError: result?.message ?? "リセットに失敗しました",
+          });
         }
       })
-      .catch(err => {
+      .catch((err) => {
         this.setState({ resetting: false, resetError: String(err) });
       });
   }
@@ -101,18 +104,41 @@ class GeneralSettingsPage extends React.Component<{}, State> {
   relatedLinks() {
     const { clusterDomains, serviceCluster } = this.context.settings;
     const links = [
-      { key: 'CustomerUI', label: 'Customer UI (顧客の画面)', host: 'homecustomer-ui-quarkusdroneshop-demo', path: '/', cluster: 'c-cluster' },
-      { key: 'ProductionControl', label: '生産管理の画面', host: 'production-control-quarkusdroneshop-demo', path: '/admin', cluster: 'b-cluster' },
+      {
+        key: "CustomerUI",
+        label: "Customer UI (顧客の画面)",
+        host: "homecustomer-ui-quarkusdroneshop-demo",
+        path: "/",
+        cluster: "c-cluster",
+      },
+      {
+        key: "ProductionControl",
+        label: "生産管理の画面",
+        host: "production-control-quarkusdroneshop-demo",
+        path: "/admin",
+        cluster: "b-cluster",
+      },
     ] as const;
     return (
       <ul>
-        {links.map(link => {
-          const domain = clusterDomains[serviceCluster[link.key] ?? link.cluster];
+        {links.map((link) => {
+          const domain =
+            clusterDomains[serviceCluster[link.key] ?? link.cluster];
           return (
-            <li key={link.key} style={{ marginBottom: '8px' }}>
-              {domain
-                ? <a href={`https://${link.host}.${domain}${link.path}`} target="_blank" rel="noreferrer">{link.label}</a>
-                : <span>{link.label} — クラスタの設定でドメインを登録してください</span>}
+            <li key={link.key} style={{ marginBottom: "8px" }}>
+              {domain ? (
+                <a
+                  href={`https://${link.host}.${domain}${link.path}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <span>
+                  {link.label} — クラスタの設定でドメインを登録してください
+                </span>
+              )}
             </li>
           );
         })}
@@ -122,31 +148,40 @@ class GeneralSettingsPage extends React.Component<{}, State> {
 
   render() {
     const {
-      pollingInterval, alertThreshold, saved,
-      resetModalOpen, resetting, resetSuccess, resetError,
+      pollingInterval,
+      alertThreshold,
+      saved,
+      resetModalOpen,
+      resetting,
+      resetSuccess,
+      resetError,
     } = this.state;
 
     return (
       <React.Fragment>
-        <PageSection variant={PageSectionVariants.light}>
-          <TextContent>
-            <Text component="h1">一般の設定</Text>
-            <Text component="p">画面の更新間隔、残りわずかの基準、データの管理を設定します。</Text>
-          </TextContent>
-        </PageSection>
-
-        <Divider component="div" />
+        <PageHeader
+          title="一般の設定"
+          description="画面の更新間隔、残りわずかの基準、データの管理を設定します。"
+        />
 
         <PageSection variant={PageSectionVariants.default}>
           {saved && (
-            <Alert variant="success" title="設定を保存しました" style={{ marginBottom: '16px' }} />
+            <Alert
+              variant="success"
+              title="設定を保存しました"
+              style={{ marginBottom: "16px" }}
+            />
           )}
           {resetSuccess && (
             <Alert
               variant="success"
               title="データを消しました"
-              actionClose={<AlertActionCloseButton onClose={() => this.setState({ resetSuccess: null })} />}
-              style={{ marginBottom: '16px' }}
+              actionClose={
+                <AlertActionCloseButton
+                  onClose={() => this.setState({ resetSuccess: null })}
+                />
+              }
+              style={{ marginBottom: "16px" }}
             >
               {resetSuccess}
             </Alert>
@@ -155,21 +190,25 @@ class GeneralSettingsPage extends React.Component<{}, State> {
             <Alert
               variant="danger"
               title="データを消せませんでした"
-              actionClose={<AlertActionCloseButton onClose={() => this.setState({ resetError: null })} />}
-              style={{ marginBottom: '16px' }}
+              actionClose={
+                <AlertActionCloseButton
+                  onClose={() => this.setState({ resetError: null })}
+                />
+              }
+              style={{ marginBottom: "16px" }}
             >
               {resetError}
             </Alert>
           )}
 
           {/* 関連する画面 */}
-          <Card style={{ marginBottom: '24px' }}>
+          <Card style={{ marginBottom: "24px" }}>
             <CardTitle>関連する画面</CardTitle>
             <CardBody>{this.relatedLinks()}</CardBody>
           </Card>
 
           {/* Data Fetching */}
-          <Card style={{ marginBottom: '24px' }}>
+          <Card style={{ marginBottom: "24px" }}>
             <CardTitle>データの取得</CardTitle>
             <CardBody>
               <Form>
@@ -187,7 +226,9 @@ class GeneralSettingsPage extends React.Component<{}, State> {
                     showBoundaries
                     isInputVisible
                     inputValue={pollingInterval ?? 0}
-                    onChange={(_e, val) => this.setState({ pollingInterval: val ?? pollingInterval })}
+                    onChange={(_e, val) =>
+                      this.setState({ pollingInterval: val ?? pollingInterval })
+                    }
                   />
                 </FormGroup>
 
@@ -205,15 +246,21 @@ class GeneralSettingsPage extends React.Component<{}, State> {
                     showBoundaries
                     isInputVisible
                     inputValue={alertThreshold ?? 0}
-                    onChange={(_e, val) => this.setState({ alertThreshold: val ?? alertThreshold })}
+                    onChange={(_e, val) =>
+                      this.setState({ alertThreshold: val ?? alertThreshold })
+                    }
                   />
                 </FormGroup>
 
                 <ActionGroup>
-                  <Button variant="primary" onClick={this.handleSave}>保存</Button>
+                  <Button variant="primary" onClick={this.handleSave}>
+                    保存
+                  </Button>
                   <Button
                     variant="link"
-                    onClick={() => this.setState({ pollingInterval: 3, alertThreshold: 20 })}
+                    onClick={() =>
+                      this.setState({ pollingInterval: 3, alertThreshold: 20 })
+                    }
                   >
                     初期値に戻す
                   </Button>
@@ -223,20 +270,24 @@ class GeneralSettingsPage extends React.Component<{}, State> {
           </Card>
 
           {/* Data Reset */}
-          <Card style={{ borderLeft: '4px solid #c9190b' }}>
+          <Card style={{ borderLeft: "4px solid #c9190b" }}>
             <CardTitle>
-              <span style={{ color: '#c9190b', fontWeight: 700 }}>
-                <ExclamationTriangleIcon style={{ marginRight: '8px' }} />
+              <span style={{ color: "#c9190b", fontWeight: 700 }}>
+                <ExclamationTriangleIcon style={{ marginRight: "8px" }} />
                 データの削除
               </span>
             </CardTitle>
             <CardBody>
-              <TextContent style={{ marginBottom: '16px' }}>
+              <TextContent style={{ marginBottom: "16px" }}>
                 <Text component="p">
                   データベースの注文データをすべて消します。元に戻せません。
                 </Text>
-                <Text component="small" style={{ color: 'var(--pf-global--Color--200)' }}>
-                  対象: orders / lineItems / storeServerSales / productSales / productItemSales / averageOrderUpTime
+                <Text
+                  component="small"
+                  style={{ color: "var(--pf-global--Color--200)" }}
+                >
+                  対象: orders / lineItems / storeServerSales / productSales /
+                  productItemSales / averageOrderUpTime
                 </Text>
               </TextContent>
               <Button
@@ -245,7 +296,7 @@ class GeneralSettingsPage extends React.Component<{}, State> {
                 isDisabled={resetting}
                 onClick={() => this.setState({ resetModalOpen: true })}
               >
-                {resetting ? '削除中…' : 'データを消す'}
+                {resetting ? "削除中…" : "データを消す"}
               </Button>
             </CardBody>
           </Card>
@@ -259,11 +310,7 @@ class GeneralSettingsPage extends React.Component<{}, State> {
           isOpen={resetModalOpen}
           onClose={() => this.setState({ resetModalOpen: false })}
           actions={[
-            <Button
-              key="confirm"
-              variant="danger"
-              onClick={this.handleReset}
-            >
+            <Button key="confirm" variant="danger" onClick={this.handleReset}>
               削除する
             </Button>,
             <Button
@@ -279,9 +326,7 @@ class GeneralSettingsPage extends React.Component<{}, State> {
             <Text component="p">
               <strong>注文データはすべて完全に消えます。</strong>
             </Text>
-            <Text component="p">
-              元に戻せません。よろしいですか?
-            </Text>
+            <Text component="p">元に戻せません。よろしいですか?</Text>
           </TextContent>
         </Modal>
       </React.Fragment>

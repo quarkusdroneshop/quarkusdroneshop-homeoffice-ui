@@ -27,11 +27,11 @@ describe('AverageOrderTimeChart コンポーネント', () => {
   });
 
   test('GraphQL からデータを取得してタイトルに反映する', async () => {
-    // DEMO 表示では、処理時間を 100 倍し、最低 1 日にして表示する (90ms → 9,000ms → 下限の 1d 0h)
+    // 実際の時間をそのまま表示する
     (mockClient.query as jest.Mock).mockResolvedValue({ data: { averageOrderUpTime: 90 } });
     await act(async () => { render(<AverageOrderTimeChart />); });
     await waitFor(() =>
-      expect(screen.getByText(/平均の製造完了時間: 1d 0h/)).toBeInTheDocument()
+      expect(screen.getByText(/平均の製造完了時間: 90ms/)).toBeInTheDocument()
     );
   });
 
@@ -59,7 +59,7 @@ describe('AverageOrderTimeChart コンポーネント', () => {
     (mockClient.query as jest.Mock).mockResolvedValue({ data: { averageOrderUpTime: 60 } });
     await act(async () => { render(<AverageOrderTimeChart />); });
     await waitFor(() =>
-      expect(screen.getByText(/Target: within 3 days/)).toBeInTheDocument()
+      expect(screen.getByText(/Target: within 5 min/)).toBeInTheDocument()
     );
   });
 

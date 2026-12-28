@@ -185,15 +185,20 @@ svg tspan {
 }
 .ho-skip { position: absolute; left: -9999px; }
 .ho-skip:focus { left: 8px; top: 8px; z-index: 10; background: #fff; padding: 4px 8px; }
-.ho-header { position: sticky; top: 0; z-index: 100; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px; background: #1b1f2e; color: #fff; }
+/* 内容 (ドロワーは z-index 100) より上、モーダル (500) より下 */
+.ho-header { position: sticky; top: 0; z-index: 400; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px; background: #1b1f2e; color: #fff; }
 .ho-logo { display: flex; align-items: center; gap: 8px; background: none; border: 0; color: #fff; cursor: pointer; font-weight: 700; font-size: 16px; }
 .ho-nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
 .ho-nav a { color: #aab2c8; padding: 7px 14px; border-radius: 99px; text-decoration: none; }
 .ho-nav a.ho-on { background: #fff; color: #111827; font-weight: 700; }
 .ho-badge { margin-left: 8px; background: #c9190b; color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 11px; font-weight: 700; }
 .ho-tools { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: #aab2c8; }
+.ho-gear { display: inline-flex; padding: 6px; border-radius: 99px; color: #aab2c8; font-size: 18px; }
+.ho-gear.ho-on { background: #fff; color: #111827; }
 .ho-main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 8px 0 32px; }
-.ho-subnav { display: flex; gap: 8px; padding: 8px 24px 0; }
+.ho-head { padding: 16px 24px 0; }
+.ho-page .ho-head { padding: 0; }
+.ho-subnav { display: flex; gap: 8px; margin-bottom: 14px; }
 .ho-subnav a, .ho-chip { border: 1px solid var(--ho-line); background: #fff; color: var(--ho-ink); border-radius: 99px; padding: 5px 14px; text-decoration: none; cursor: pointer; font: inherit; }
 .ho-subnav a.ho-on, .ho-chip.ho-on { border: 2px solid var(--ho-ink); font-weight: 700; }
 .ho-main .pf-c-page__main-section { background: transparent; }
@@ -251,3 +256,16 @@ svg tspan {
 .ho-pic-out { background: #fdecec; }
 .ho-pic-out img { filter: grayscale(1); opacity: 0.55; }
 @media (max-width: 860px) { .ho-pic { width: 40px; height: 40px; } .ho-pic img { width: 30px; height: 30px; } }
+
+/* 注文ボードの段階 */
+.ho-progress { display: flex; gap: 3px; min-width: 240px; }
+.ho-progress span { flex: 1; text-align: center; font-size: 11px; padding-top: 3px; border-top: 6px solid var(--ho-line); color: var(--ho-mute); }
+.ho-progress span.ho-past { border-top-color: #2f9e44; }
+.ho-progress span.ho-now { border-top-color: #3b5bdb; color: var(--ho-ink); font-weight: 700; }
+
+/* 絞り込みの選択欄 */
+.ho-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.ho-filter { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--ho-line); border-radius: 99px; padding: 4px 6px 4px 14px; }
+.ho-filter:focus-within { border-color: var(--ho-ink); }
+.ho-filter label { color: var(--ho-mute); font-size: 13px; }
+.ho-filter select { appearance: none; border: 0; border-radius: 99px; background: #f1f3f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23111827' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center; color: var(--ho-ink); font: inherit; font-weight: 700; min-width: 110px; padding: 4px 28px 4px 12px; cursor: pointer; }
