@@ -26,6 +26,7 @@ import {
 } from "@patternfly/react-core";
 import { SettingsContext, ClusterName } from "../../utils/SettingsContext";
 import { PageHeader } from "../../utils/PageHeader";
+import { siteHost } from "@app/utils/siteHost";
 
 const CLUSTER_OPTIONS: ClusterName[] = ["a-cluster", "b-cluster", "c-cluster", "f-cluster"];
 
@@ -147,7 +148,7 @@ class ClusterSettingsPage extends React.Component<{}, State> {
     const cluster = serviceCluster[key];
     const domain = cluster ? domains[cluster] : "";
     if (!domain) return "—";
-    return `http://${ROUTE_PREFIXES[key]}.${domain}/q/health`;
+    return `http://${siteHost(ROUTE_PREFIXES[key], cluster)}.${domain}/q/health`;
   }
 
   render() {

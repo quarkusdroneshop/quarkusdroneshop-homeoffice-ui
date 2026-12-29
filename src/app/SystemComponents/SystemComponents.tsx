@@ -43,6 +43,7 @@ import client from "src/apolloclient";
 import { publishSystemAlerts } from "@app/utils/systemHealthStore";
 import { SettingsContext, ClusterName } from "@app/utils/SettingsContext";
 import { PageHeader } from "../utils/PageHeader";
+import { siteHost } from "@app/utils/siteHost";
 
 const GET_INVENTORY = gql`
   query InventoryLevels {
@@ -344,7 +345,7 @@ export class SystemComponents extends React.Component<{}, State> {
       const cluster: ClusterName =
         (serviceCluster[key] as ClusterName) || REPOS[key].cluster;
       const domain = clusterDomains[cluster] || "";
-      const routePrefix = REPOS[key].routePrefix;
+      const routePrefix = siteHost(REPOS[key].routePrefix, cluster);
       const url = domain ? `http://${routePrefix}.${domain}/q/health/live` : "";
       return { name: key, url };
     });
@@ -357,7 +358,7 @@ export class SystemComponents extends React.Component<{}, State> {
       const cluster: ClusterName =
         (serviceCluster[key] as ClusterName) || REPOS[key].cluster;
       const domain = clusterDomains[cluster] || "";
-      const routePrefix = REPOS[key].routePrefix;
+      const routePrefix = siteHost(REPOS[key].routePrefix, cluster);
       const url = domain ? `http://${routePrefix}.${domain}/q/metrics` : "";
       return { name: key, url };
     });

@@ -15,6 +15,7 @@ import {
 import { SettingsContext } from "../../utils/SettingsContext";
 import { PageHeader } from "../../utils/PageHeader";
 import { DataResetCard } from "./DataResetCard";
+import { siteHost } from "@app/utils/siteHost";
 
 type State = {
   pollingInterval: number;
@@ -76,13 +77,13 @@ class GeneralSettingsPage extends React.Component<{}, State> {
     return (
       <ul>
         {links.map((link) => {
-          const domain =
-            clusterDomains[serviceCluster[link.key] ?? link.cluster];
+          const cluster = serviceCluster[link.key] ?? link.cluster;
+          const domain = clusterDomains[cluster];
           return (
             <li key={link.key} style={{ marginBottom: "8px" }}>
               {domain ? (
                 <a
-                  href={`https://${link.host}.${domain}${link.path}`}
+                  href={`https://${siteHost(link.host, cluster)}.${domain}${link.path}`}
                   target="_blank"
                   rel="noreferrer"
                 >
