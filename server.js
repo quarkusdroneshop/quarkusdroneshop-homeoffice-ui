@@ -99,7 +99,8 @@ setInterval(() => {
 
 // /q/health and /q/metrics must be registered BEFORE the proxy middleware
 // so Express matches them first (proxy pathFilter includes '/q/')
-app.get('/q/health', (_req, res) => {
+// 画面の「システム」は /q/health/live を呼ぶので、同じ内容を返す
+app.get(['/q/health', '/q/health/live'], (_req, res) => {
   res.status(200).json({
     status: 'UP',
     checks: [
